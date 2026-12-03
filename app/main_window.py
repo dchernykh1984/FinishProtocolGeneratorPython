@@ -2403,6 +2403,22 @@ class MainWindow(QMainWindow):
             cfg.show_group = _bool("ShowGroup", cfg.show_group)
             cfg.show_lap_times = _bool("ShowLapTimes", cfg.show_lap_times)
             cfg.show_finish_time = _bool("ShowFinishTime", cfg.show_finish_time)
+            # The Columns tab's headers and the laps' check, which the cycling site's
+            # config for an event sets in the organizer's language.
+            cfg.place_label = _str("PlaceLabel", cfg.place_label)
+            cfg.id_label = _str("IdLabel", cfg.id_label)
+            cfg.name_label = _str("NameLabel", cfg.name_label)
+            cfg.age_label = _str("AgeLabel", cfg.age_label)
+            cfg.team_label = _str("TeamLabel", cfg.team_label)
+            cfg.city_label = _str("CityLabel", cfg.city_label)
+            cfg.group_label = _str("GroupLabel", cfg.group_label)
+            cfg.time_shift_label = _str("TimeShiftLabel", cfg.time_shift_label)
+            cfg.additional_info_label = _str(
+                "AdditionalInfoLabel", cfg.additional_info_label
+            )
+            cfg.check_laps_difference = _bool(
+                "CheckLapsDifference", cfg.check_laps_difference
+            )
             cfg.finish_time_label = _str("FinishTimeLabel", cfg.finish_time_label)
             cfg.show_time_difference = _bool(
                 "ShowTimeDifference", cfg.show_time_difference
