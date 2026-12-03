@@ -114,6 +114,11 @@ as switched off, with its label empty.
 - **The key=value format.** A file whose first non-blank line is `# FPG Race Info` holds
   `Key=Value` lines; an `\n` in a value is a line break, folded on load, except in
   `AttemptRules`. It is read and never written: a save writes the positional format.
+  A key the file leaves out keeps what is on screen. The cycling site writes one for an event
+  with registration there: the race's name, date and place, the options, the HTTP tab, and the
+  Columns tab's headers in the organizer's language -- `PlaceLabel`, `IdLabel`, `NameLabel`,
+  `AgeLabel`, `TeamLabel`, `CityLabel`, `GroupLabel`, `TimeShiftLabel`, `AdditionalInfoLabel`
+  among them -- with `CheckLapsDifference`.
 
 ## The styles template (`template.html`)
 
