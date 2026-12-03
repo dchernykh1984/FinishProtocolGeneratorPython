@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/compare/v0.18.4...v0.19.0) (2026-12-03)
+
+
+### Features
+
+* **race-info:** a key=value race info file sets the Columns tab's headers and the laps' check ([547290c](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/547290c06d18ba58600bd3413b6f01d1a53b279a))
+
 ## [0.18.4](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/compare/v0.18.3...v0.18.4) (2026-11-26)
 
 
