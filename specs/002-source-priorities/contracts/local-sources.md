@@ -30,14 +30,16 @@ changes.
 
 ## The folder beside a stream's file
 
-For a stream read from `X.txt` -- the finish file, the groups file, `results_<n>.txt` of control point n -- the
-generator reads devices from `X.sources/`:
+Beside a stream's file -- the finish file, the groups file, `results_<n>.txt` of control point n -- the generator
+reads devices from a folder named as `side_file` names a file, with `sources` and no ending: `results.txt` gives
+`results.sources/`, `RESULTS.TXT` gives `RESULTS.sources/`, `finish.day1` gives `finish.day1.sources/`, `finish`
+gives `finish..sources/`.
 
 ```text
 results.txt
+results.source.txt                 the sidecar of a chronometer writing results.txt itself, if one does
 results.sources/
-  written.txt                      the checksum of results.txt as the last download wrote it, and its devices' order
-  site-chrono-5f1c0d2e-3fa9c1b2/   written by a download from the site
+  site-chrono-5f1c0d2e-3fa9c1b2/   written by a fetch from the site
     lines.txt
     lines.source.txt
   finish-laptop/                   made by the referee: a chronometer's own files, copied as they are
@@ -46,15 +48,20 @@ results.sources/
 ```
 
 - A device is a sub-folder holding a sidecar and its data file. The data file of a sidecar `<S>.source.txt` is
-  `<S>.txt`, else `<S>`, else, for `<S>` ending with a dot, `<S>` without it -- the inverse of the name above. Any
-  other file in it is ignored (a chronometer's chip reads, its backups). A sub-folder with no pair, or with two, is
-  a WARNING and is not read.
+  `<S>.txt` (its ending in any case), else `<S>`, else, for `<S>` ending with a dot, `<S>` without it -- the
+  inverse of the name above. Any other file in it is ignored (a chronometer's chip reads, its backups). A
+  sub-folder with no pair, or with two, is a WARNING and is not read.
 - A device whose sidecar names another stream than the folder's is an ERROR in the log and is not read; one whose
   sidecar names another point is read as the folder's point, with a WARNING naming both -- the referee's placing it
   there is the newer word.
-- A sub-folder the generator writes from the site is named `site-`, the device id with every character but
-  letters, digits, `.`, `_` and `-` made `_`, cut to 40 characters, then `-` and the first 8 hex digits of the
-  SHA-256 of the whole id: no id can reach outside the folder, name a reserved file, or meet another id on a disk
-  that does not tell capitals apart. The id itself is in the sidecar.
-- When the folder is read and when the stream's own file is read instead: the plan's research, R4.
-- Over FTP the same folder, beside the same file name, on the server.
+- **How a stream is read**: the stream's file is its list, every line in its order, as before; each line is a mark
+  of the device whose data file holds it, a line in no device's file is the file's own (its own sidecar's device,
+  else the default priority); then the lines a device has that the file lacks, from the sub-folders not named
+  `site-`, in the sub-folders' order by name; with no file, the devices' lines alone. A fetch writes its devices'
+  lines into the file itself, so the file decides what of them is read.
+- **Names beginning with `site-` are the fetch's**: it replaces all of them at every fetch and no others; a
+  referee names their own sub-folders otherwise. A fetch's sub-folder is named `site-`, the device id with every
+  character but letters, digits, `.`, `_` and `-` made `_`, cut to 40 characters, then `-` and the first 8 hex
+  digits of the SHA-256 of the whole id: no id can reach outside the folder, name a reserved file, or meet another
+  id on a disk that does not tell capitals apart. The id itself is in the sidecar.
+- Over FTP the same folder, beside the same file name, on the server; a sidecar there is copied, never merged.

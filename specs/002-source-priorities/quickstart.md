@@ -3,29 +3,35 @@
 `uv run pytest` with fixtures of several devices; the golden protocols must not change.
 
 1. **Today's run is today's** (SC-003): every golden fixture, run with no folder of devices and no guard, gives its
-   protocols byte for byte; so does each fixture with its stream split into two devices of one priority.
+   protocols byte for byte; so does each fixture with its stream split into two devices of one priority, fetched
+   or in folders, read in the file's order.
 2. **Two sources** (US1): a finish folder with a chronometer at 1 and the online judge at 9, the same riders a few
    seconds apart: the laps end at the chronometer's marks, each of the judge's set aside as a WARNING; swap the
    priorities and the judge's win; with two chronometers at 1 and the judge at 9, the chronometers' doubles give
-   today's ERROR and the judge's marks are set aside.
-3. **A hand correction wins** (R4): a stream on "Use local data" whose folder came from an earlier download;
-   change a line of `results.txt` by hand and run: the file is read, the log says the priorities of the finish
-   were not applied.
-4. **The run writes no input file** (R4): a local stream whose file is empty and whose folder holds a device: the
-   folder is read, and the stream's file is still empty after the run.
+   today's ERROR and the judge's marks are set aside; a chronometer's `nextStage` and the judge's `nextLap` of one
+   crossing: the judge's is set aside.
+3. **The file decides** (R4): after a fetch, change a line of `results.txt` by hand: the changed line is read as
+   the file's own; remove one: it stays out; empty the file: no fetched mark comes back. A test fetch, then the
+   finish downloaded from FTP with no folder there: only the FTP lines are read. A local chronometer writing
+   `results.txt` and a remote one by FTP Merge with its folder: both chronometers' lines are read.
+4. **The run writes no input file** (R4): a stream with no file and a folder the referee made: the devices' lines
+   are read, and no file appears.
 5. **Tracks alone** (US2): the online judge's streams only, Custom Start: protocols as from a chronometer's files;
    a missed control point reads `UNKNOWN`.
 6. **Groups' starts** (US3): a chronometer and the online judge start group M40 four seconds apart: the
    chronometer's start is the group's.
 7. **A track's time marked** (US4): chips mark nine riders at control point 1, the judge the tenth: his split
    carries the sign and the line under the table, in the HTML and in the document; a one-lap race whose finish
-   the judge alone marked for one rider shows the sign in his result.
+   the judge alone marked for one rider shows the sign in his result; a lap opened by the judge's crossing too.
 8. **The guards** (US6): with 30 minutes, a mark of ten minutes ago is in no protocol and no live statistics; with
-   "do not show a rider's latest gate" a rider who passed points 1, 2 and 3 shows 1 and 2; with both, and point 2
-   ten minutes ago, 1 alone; a finished rider shows all once the delay has passed his finish, also with "Disable
-   DNF" on; a mark with no day is held back and named; the night summer time ends, a mark of the repeated hour is
-   held back the longer way.
-9. **Number of Tries** (R2): with two sources of different priorities the run is today's and the log says the
-   priorities were not applied.
-10. **Old files** (constitution III): a `fpg_info.txt` written by the previous version loads, and one written by this
+   "do not show a rider's latest gate" a rider who passed points 1, 2 and 3 shows 1 and 2, also with chips and
+   the judge both at point 3 and "Minimal lap time" 0; with both, and point 2 ten minutes ago, 1 alone; a finished
+   rider shows all once the delay has passed his finish, also with "Disable DNF" on and a rider stopped by a
+   `finish` mark with laps left; a mark with no day is held back and named; a chronometer's mark is read as
+   standard time, the same before and after summer time ends.
+9. **The disagreements** (R11): chips miss lap 3 of 5 of one rider the judge timed: one line naming both counts
+   and the missing crossing's time.
+10. **Number of Tries** (R2): with two sources of different priorities the run is today's and the log says the
+    priorities were not applied; the delay holds back its marks.
+11. **Old files** (constitution III): a `fpg_info.txt` written by the previous version loads, and one written by this
     version loads in the previous one.

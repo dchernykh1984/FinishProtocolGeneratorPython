@@ -79,8 +79,9 @@ specs/002-source-priorities/
 ### Source Code (repository root)
 
 ```text
-app/sources.py          new: a stream's sources -- from the folder or the file, their sidecars; the choice by
-                        priority; the delay; the latest gate; the disagreements
+app/sources.py          new: a stream's marks and who made each -- the file's lines, its folder's devices, the lines
+                        a device adds --, their sidecars; the choice by priority; the delay; the latest gate; the
+                        disagreements
 app/http_io.py          + each device's lines and priority from every stream, the points' devices too
 app/ftp_io.py           + a stream's folder of device files, when the server has one
 app/models.py           + a mark's and a group start's source
