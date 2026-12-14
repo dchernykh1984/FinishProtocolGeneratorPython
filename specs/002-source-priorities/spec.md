@@ -9,7 +9,7 @@ specification now; then a plan, and only then the building. Do not go on to buil
 
 **Input**: The maintainer, 2026-12-14, in cycling-site issue
 [#447](https://github.com/dchernykh1984/cycling-site/issues/447) ("Online judge") and their answers of the same
-day to two rounds of questions. The site will count the crossings of gates from the tracks the riders' phones send and write them into the
+day to three rounds of questions. The site will count the crossings of gates from the tracks the riders' phones send and write them into the
 event's timing streams as one more timing device. The data of several timing sources then meet in this program,
 and each source has a priority: with several judges, whom to believe first and who is the backup; when two marks
 of a rider come close together from two sources, the more trusted source's is the one to keep. A result that
@@ -46,6 +46,17 @@ Second round, the same day:
   latest gate is not shown, and the gates before it only once the rider passed them earlier than now less the
   delay.
 - **The live statistics** a watch reads by a rider's bib follow the same two rules.
+
+Third round, the same day:
+
+- **After a rider's finish** everything of his up to the finish is shown, marks and protocols alike: "do not
+  show a rider's latest gate" is for a rider still riding.
+- **No time zone is added to marks, and they are not written in UTC.** The timing programs write local time as
+  today, and this program takes every mark as written in its own computer's zone: bolting a zone onto the
+  marks now could break everything, and UTC would confuse the organizers of events within one zone, who are
+  nearly all of them. The delay alone is reckoned in UTC.
+- **The open statistics of gaps for watches** are the remaining way to learn of a gate's passing; they are sent
+  under the same delay, which is enough.
 
 ## What the program does today
 
@@ -190,8 +201,10 @@ statistics of this run; in a run 25 minutes later it is. With no delay the run i
 3. **Given** both, and that rider having passed point 2 ten minutes ago with a delay of thirty, **Then** the run
    shows him point 1 alone.
 4. **Given** neither, **Then** the run is today's.
-5. **Given** a race whose marks are written in one time zone and a computer in another, **Then** the delay is
-   the same as with both in one zone.
+5. **Given** the delay and a computer whose zone changes its offset in the middle of a race -- summer time
+   ending --, **Then** the delay is the same before and after.
+6. **Given** a rider who has finished and "do not show a rider's latest gate", **Then** the run shows all his
+   gates and his finish, once the delay has passed.
 
 ### Edge Cases
 
@@ -231,19 +244,15 @@ statistics of this run; in a run 25 minutes later it is. With no delay the run i
 - **FR-011**: A delay MUST be a setting, none by default; with it a run MUST use only the marks whose own
   moment is earlier than now less the delay, the marks' moments and this program's clock both taken in UTC.
 - **FR-012**: "Do not show a rider's latest gate" MUST be a setting, off by default; with it a run MUST leave
-  out each rider's latest crossing; with the delay as well, both rules hold. A rider's finish under it is
-  [NEEDS CLARIFICATION: a rider who has finished has the finish as his latest gate: is it shown? Assumed: the
-  option hides the latest crossing of a rider still riding; a finish is held back by the delay alone, so a
-  final protocol holds every finish].
+  out the latest crossing of each rider who has not finished; with the delay as well, both rules hold. Once a
+  rider has finished, everything of his up to the finish is used, held back by the delay alone.
 - **FR-013**: The live statistics MUST be made from what FR-011 and FR-012 leave.
 - **FR-014**: The priorities MUST work with local files and FTP as with the site: a timing program's priority
   travels in the files it writes (ChronometerPython `specs/004-source-priority/`), in a way an older version of
   this program still reads the files; files that carry none give today's run.
-- **FR-015**: To count the delay in UTC the program MUST know the time zone each source's marks are written in:
-  the site's answer names it for the marks the site writes; for the others it is
-  [NEEDS CLARIFICATION: a chronometer writes its own clock's local time -- is that always the event's zone, the
-  site's to name, or must every timing program say its zone with its marks, a race of several zones having
-  devices in each? Assumed: the timing programs say their zone with their priority].
+- **FR-015**: Every source's marks MUST be taken as written in the time zone of the computer the program runs
+  on, as today; nothing in the marks, the files or the exchange names a zone. For the delay alone the marks'
+  moments and the program's clock MUST be brought to UTC by that zone.
 
 ### Key Entities
 
@@ -265,10 +274,12 @@ statistics of this run; in a run 25 minutes later it is. With no delay the run i
 
 ## Assumptions
 
-Each stands until the maintainer confirms it.
+Each stands until the maintainer says otherwise.
 
 - This program has no setting of priorities of its own: each comes with its source -- from the site, or from the
   source's files.
 - A track's time is marked in a protocol by a sign beside it and a line under the table saying what it means.
 - The timing programs' line stays `number#time#action#`; what a mark's source is travels beside the lines.
 - The delay and the hidden latest gate are for what is published; a final run is made with neither.
+- The site writes the online judge's marks in the event's time zone, as it writes the virtual race's; the
+  computer this program runs on is set to that zone, as it is for the chronometers' marks today.
