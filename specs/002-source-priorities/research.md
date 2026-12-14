@@ -127,13 +127,14 @@ and a line the referee changed in the file stays so.
   crossing -- a lap (`lap_parts`), a split (`split_text`), the result (`result_parts`) and Custom Start's start
   (`time_shift_text`) -- is marked `from_track` when that crossing is the online judge's while another source -- a
   device, or the file's own lines -- timed the same point, on the marks read, kept and set aside alike, that the
-  delay and the latest gate leave -- a hidden latest gate takes away every mark of its crossing, those the priorities
-  set aside included --: a crossing held back changes no sign on others' times, so the sign tells of no
+  delay and the latest gate leave -- a hidden latest gate takes away every mark of its crossing, those the
+  priorities set aside included --: a crossing held back changes no sign on others' times, so the sign tells of no
   recent crossing (SC-005). The HTML shows the time followed by ` *`; the document keeps the cell's `text` a plain
   time -- CupProtocolGenerator parses it as one -- and carries the sign in the cell's `sub`, as a plain string and
-  its first line, so the sub's limit of ten lines (`_fit_lines`) never folds it into a joined line. Under the table, "* the time is taken from the rider's track" in the protocol's language; an event timed
-  by the online judge alone shows no sign and one line saying its times come from tracks. Each crossing so marked
-  is a line of the run's log too, naming the rider, the point and the time (FR-007, US4 scenario 1).
+  its first line, so the sub's limit of ten lines (`_fit_lines`) never folds it into a joined line. Under the table,
+  "* the time is taken from the rider's track" in the protocol's language; an event timed by the online judge alone
+  shows no sign and one line saying its times come from tracks. Each crossing so marked is a line of the run's log
+  too, naming the rider, the point and the time (FR-007, US4 scenario 1).
 - **A time of two crossings** -- a lap, a control point's segment, a Custom Start result -- is marked when either
   of them is the online judge's under that rule. A group's start taken from the online judge's line, where
   another source gave starts in the run, is one of the two moments of every time computed from it -- the first lap,
