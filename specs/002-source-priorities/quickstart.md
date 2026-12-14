@@ -33,11 +33,12 @@
    the document; a one-lap race whose finish the judge alone marked for one rider shows the sign in his result; a
    lap opened by the judge's crossing too.
 8. **The guards** (US6): with 30 minutes, a mark of ten minutes ago is in no protocol and no live statistics; with
-   "do not show a rider's latest gate" a rider who passed points 1, 2 and 3 shows 1 and 2, also with chips and
-   the judge both at control point 3 and "Minimal lap time" 0; with both, and point 2 ten minutes ago, 1 alone; a
-   finished rider shows all once the delay has passed his finish, also with "Disable DNF" on and a rider stopped by a
-   `finish` mark with laps left; a mark with no day is held back and named; a chronometer's mark is read as
-   standard time, the same before and after summer time ends.
+   "do not show a rider's latest gate" a rider who passed points 1, 2 and 3 shows 1 and 2, also with chips and the
+   judge both at control point 3 and "Minimal lap time" 0; with both, points 1, 2 and 3 an hour, forty and ten
+   minutes ago and a delay of thirty: 1 alone, and point 2 appears only as the delay releases point 3, never the
+   moment he crosses it; a finished rider shows all once the delay has passed his finish, also with "Disable DNF" on
+   and a rider stopped by a `finish` mark with laps left; a mark with no day is held back and named; a chronometer's
+   mark is read as standard time, the same before and after summer time ends.
 9. **The disagreements** (R11): chips miss lap 2 and the judge lap 4 of one rider: two lines, each with its time;
    a backup at 2 beside chips at 1 for 200 riders: every mark set aside is a line. A hand chronometer at 2 in
    Finish mode pulls a lapped rider whose chip at 1 marked `nextLap`: he finishes, at the chip's time.
