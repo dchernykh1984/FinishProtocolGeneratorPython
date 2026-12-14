@@ -125,7 +125,9 @@ and a line the referee changed in the file stays so.
 - **Decision**: a crossing keeps its source through the calculation (`FinishCompetitorElement.source`, and the
   crossing and split arrays of `FinishProtocolElement` beside them). Every cell that shows a time made from a
   crossing -- a lap (`lap_parts`), a split (`split_text`), the result (`result_parts`) and Custom Start's start
-  (`time_shift_text`) -- is marked `from_track` when that crossing is the online judge's while another source -- a
+  (`time_shift_text`) -- is marked `from_track`, each time of a cell on its own (a lap cell's lap time and its
+  running total are two flags: the ` *` follows the time it marks, and in the document the sub's first line says
+  which, `* lap` or `* total`), when that crossing is the online judge's while another source -- a
   device, or the file's own lines -- timed the same point, on the marks read, kept and set aside alike, that the
   delay and the latest gate leave -- a hidden latest gate takes away every mark of its crossing, those the
   priorities set aside included --: a crossing held back changes no sign on others' times, so the sign tells of no
@@ -150,7 +152,8 @@ and a line the referee changed in the file stays so.
 - **Decision**: a setting in whole minutes, none by default. A run with it keeps only the crossing streams' marks
   -- of the finish line and the control points, `DSQ` marks too, as a judge's mark says where a rider was --
   whose moment is earlier than now less the delay, both in UTC. Group starts are not held back: a start says
-  nothing of where a rider is.
+  nothing of where a rider is -- but for Eliminator Finals' heats, whose starts are held back with their marks in
+  what is published, so a heat ridden within the delay reads as not ridden yet, not as a heat of DNFs.
 - **A mark's moment**: a mark's `D H:M:S.mmm` is read as the computer's local standard time -- its zone's offset
   without the summer hour -- and brought to UTC by that offset. The desktop chronometer writes standard time
   unless its referee ticks "Summer time (+1h)", which is unticked at every start (WindowsChronometerPython
@@ -174,8 +177,8 @@ and a line the referee changed in the file stays so.
      crossing (his latest mark but `DSQ`) and every mark of his there that belongs to that crossing -- at a control
      point every mark of his there since his last crossing of the finish line, the lap the calculation matches it
      to; at the finish line every mark within "Minimal lap time" of the latest (with it 0, the latest alone: two
-     marks at the line are two laps then, as today); `DSQ` marks stay, but the reason of one at that hidden point
-     is printed without its point ("CP n: ..." would tell where the rider is);
+     marks at the line are two laps then, as today); `DSQ` marks stay, but while a rider has a hidden latest gate
+     every reason of his DSQ is printed without its point ("CP n: ..." would tell where he is or has got to);
   4. and calculates again.
   A finished rider keeps every mark the delay leaves (FR-012). With a rider who passed point 1 an hour ago, point 2
   forty minutes ago and point 3 ten minutes ago, and a delay of thirty: point 3 is held back by the delay, point 2
@@ -188,23 +191,23 @@ and a line the referee changed in the file stays so.
 
 - **Decision**: where a stream is downloaded from FTP, the server's `X.source.txt` comes with `X.txt` -- replaced by
   the server's on Download, Merge and Merge+Remove alike, never merged, and left on the server by Merge+Remove as a
-  sub-folder's sidecar is; removed only when a listing that succeeded shows the server has none, a refused or
-  failed download leaving the local one with an ERROR -- and the server's `X.sources/` sub-folders are kept locally
-  as `X.sources/ftp-<safe name>/` -- the server's name made safe as a fetch's id is (characters but letters,
-  digits, `.`, `_` and `-` made `_`, cut to 40, then `-` and the first 8 hex digits of the SHA-256 of the whole
-  name), so no name reaches outside the folder, names a file Windows refuses, or meets another on a disk that does
-  not tell capitals apart. Of a server sub-folder only its pair is copied, under the fetch's own names,
-  `lines.txt` and `lines.source.txt` -- a data file with no sidecar as `lines.txt` alone (R4 rule 4 reads it at
-  50), a sidecar with no data file yet (Merge+Remove's) as the sidecar alone, read as no device until its data
-  comes --; one with two pairs is an ERROR (R4 rule 4) and is not copied. The stream's
-  action handles them as the stream's file: "Download" makes the `ftp-` sub-folders the server's, removing those
-  the server no longer has -- all of them when a listing of the server's folder succeeded and shows no
-  `X.sources/`; a listing refused leaves them and is an ERROR --; "Merge" adds the server's lines to the local
-  data file of the same sub-folder and replaces its sidecar with the server's (a sidecar is never merged line by
-  line); "Merge+Remove" also deletes the server's data files once the local ones are written, leaving their
-  sidecars, so the next data file there is paired. A server sub-folder with a data file and no sidecar is read as
-  R4 rule 4 says. The sub-folders are written first, each file in one step, then the stream's file, as a fetch
-  does. The referee's own sub-folders and the fetch's are never touched.
+  sub-folder's sidecar is; removed only when a listing that succeeded shows the server has none, a refused or failed
+  download leaving the local one with an ERROR -- and the server's `X.sources/` sub-folders are kept locally as
+  `X.sources/ftp-<safe name>/` -- the server's name made safe as a fetch's id is (characters but letters, digits,
+  `.`, `_` and `-` made `_`, cut to 40, then `-` and the first 8 hex digits of the SHA-256 of the whole name), so no
+  name reaches outside the folder, names a file Windows refuses, or meets another on a disk that does not tell
+  capitals apart. Of a server sub-folder only its pair is copied, under the fetch's own names, `lines.txt` and
+  `lines.source.txt` -- a data file with no sidecar as `lines.txt` alone (R4 rule 4 reads it at 50), a sidecar with
+  no data file yet (Merge+Remove's) as the sidecar alone, read as no device until its data comes, a Download keeping
+  the local `lines.txt` the server no longer has (the only copy after a Merge+Remove) --; one with two pairs is an
+  ERROR (R4 rule 4) and is not copied. The stream's action handles them as the stream's file: "Download" makes the
+  `ftp-` sub-folders the server's, removing those the server no longer has -- all of them when a listing of the
+  server's folder succeeded and shows no `X.sources/`; a listing refused leaves them and is an ERROR --; "Merge"
+  adds the server's lines to the local data file of the same sub-folder and replaces its sidecar with the server's
+  (a sidecar is never merged line by line); "Merge+Remove" also deletes the server's data files once the local ones
+  are written, leaving their sidecars, so the next data file there is paired. A server sub-folder with a data file
+  and no sidecar is read as R4 rule 4 says. The sub-folders are written first, each file in one step, then the
+  stream's file, as a fetch does. The referee's own sub-folders and the fetch's are never touched.
 - **Why**: FR-014: priorities with FTP as with the site. Today no timing program uploads to FTP; a server's
   folder is put there by other means.
 
