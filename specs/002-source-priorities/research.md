@@ -21,10 +21,11 @@ Facts about the program are from its code on 2026-12-14 (main fe33b3b).
   but `DSQ` -- `finish`, `nextLap`, `nextStage` and a line with no action (`calculator.py`, the lap loop; `files.md`).
   A `DSQ` mark is never grouped and never set aside (FR-010).
 - **A decision a mark carries is kept**: a `finish` mark -- a rider pulled as a finisher in Finish mode -- or a
-  penalty in a mark's fourth field, set aside for its time, passes to the earliest kept mark of its group of the same
-  number -- a penalty counts only on the rider's own number (the control-point loop) --, whose time stays the more
-  trusted source's: to one mark only, so a penalty is never doubled, and a kept mark's own penalty stays where it
-  has one; the WARNING says so, and says it when no kept mark of that number takes it. A
+  penalty in a mark's fourth field, set aside for its time, passes to the earliest kept mark of its group -- a
+  `finish` to one of any number of the rider's stage line, as the calculation takes a finish, a penalty to one of
+  the same number, as the control-point loop counts it --, whose time stays the more trusted source's: to one mark
+  only, so nothing is doubled; a kept mark with a penalty of its own keeps it and the set-aside one is dropped; the
+  WARNING says each, and says it when no kept mark takes it. A
   judge's decision is not a crossing (FR-010's reason), and no time is made up (FR-009). Put to the maintainer to
   confirm.
 - **A group**: a mark and every later mark within "Minimal lap time" of that first mark -- measured from the
@@ -90,9 +91,10 @@ where the referee chose to download or merge into it).
    device's verdict is a WARNING naming it and its counts -- one identical line by chance is seen there. To take a
    device out, its sub-folder is removed: lines of it all taken out of the file come back by this rule. A fetch's
    sub-folders never add, their lines being written into `X.txt` itself; nor do `ftp-` ones while the stream comes
-   from the site or the disk -- left over from an earlier FTP stream, they are named in a WARNING and not read.
-3. **No file**: the lines of every device in the folder, the fetch's too -- a meeting built from the devices'
-   files, or a fetched stream whose `X.txt` is gone.
+   from the site -- left over from an earlier FTP stream, they are named in a WARNING and not read; with the
+   stream's FTP action set to none they are read, as a Merge+Remove may have left the only copy there.
+3. **No file**: the lines of every device in the folder that rule 2 reads, the fetch's too -- a meeting built from
+   the devices' files, or a fetched stream whose `X.txt` is gone.
 4. **A sub-folder that cannot be read** -- two pairs in it, a sidecar that cannot be read, a data file that cannot
    be opened -- is an ERROR naming it; that stream is read by rules 1-3 with the devices that could be read, and
    its priorities are not applied, every mark kept as at equal priorities: a device that failed is never raised
@@ -123,9 +125,13 @@ and a line the referee changed in the file stays so.
   crossing and split arrays of `FinishProtocolElement` beside them). Every cell that shows a time made from a
   crossing -- a lap (`lap_parts`), a split (`split_text`), the result (`result_parts`) and Custom Start's start
   (`time_shift_text`) -- is marked `from_track` when that crossing is the online judge's while another source -- a
-  device, or the file's own lines -- timed the same point in the run (FR-007). The HTML and the document show the
-  time followed by ` *` and, under the table, "* the time is taken from the rider's track" in the protocol's
-  language; an event timed by the online judge alone shows no sign and one line saying its times come from tracks.
+  device, or the file's own lines -- timed the same point, on the marks read, kept and set aside alike, that the
+  delay and the latest gate leave: a crossing held back changes no sign on others' times, so the sign tells of no
+  recent crossing (SC-005). The HTML shows the time followed by ` *`; the document keeps the cell's `text` a plain
+  time -- CupProtocolGenerator parses it as one -- and carries the sign in the cell's `sub`, after what the sub
+  holds. Under the table, "* the time is taken from the rider's track" in the protocol's language; an event timed
+  by the online judge alone shows no sign and one line saying its times come from tracks. Each crossing so marked
+  is a line of the run's log too, naming the rider, the point and the time (FR-007, US4 scenario 1).
 - **A time of two crossings** -- a lap, a control point's segment, a Custom Start result -- is marked when either
   of them is the online judge's under that rule. A group's start taken from the online judge's line, where
   another source gave starts in the run, is one of the two moments of every time computed from it -- the first lap,
@@ -182,12 +188,16 @@ and a line the referee changed in the file stays so.
 ## R9. FTP
 
 - **Decision**: where a stream is downloaded from FTP, the server's `X.source.txt` comes with `X.txt` -- replaced by
-  a Download, never merged, removed with the server's -- and the server's `X.sources/` sub-folders are kept locally
+  the server's on Download, Merge and Merge+Remove alike, never merged, and left on the server by Merge+Remove as a
+  sub-folder's sidecar is; removed only when a listing that succeeded shows the server has none, a refused or
+  failed download leaving the local one with an ERROR -- and the server's `X.sources/` sub-folders are kept locally
   as `X.sources/ftp-<safe name>/` -- the server's name made safe as a fetch's id is (characters but letters,
   digits, `.`, `_` and `-` made `_`, cut to 40, then `-` and the first 8 hex digits of the SHA-256 of the whole
   name), so no name reaches outside the folder, names a file Windows refuses, or meets another on a disk that does
   not tell capitals apart. Of a server sub-folder only its pair is copied, under the fetch's own names,
-  `lines.txt` and `lines.source.txt`; one with two pairs is an ERROR (R4 rule 4) and is not copied. The stream's
+  `lines.txt` and `lines.source.txt` -- a data file with no sidecar as `lines.txt` alone (R4 rule 4 reads it at
+  50), a sidecar with no data file yet (Merge+Remove's) as the sidecar alone, read as no device until its data
+  comes --; one with two pairs is an ERROR (R4 rule 4) and is not copied. The stream's
   action handles them as the stream's file: "Download" makes the `ftp-` sub-folders the server's, removing those
   the server no longer has -- all of them when a listing of the server's folder succeeded and shows no
   `X.sources/`; a listing refused leaves them and is an ERROR --; "Merge" adds the server's lines to the local
@@ -214,8 +224,10 @@ and a line the referee changed in the file stays so.
   mark of the other within that window is a WARNING naming the rider, the point, both sources and its time, the
   counts equal or not -- the chips' missed lap 2 and the judge's missed lap 4 of one rider are two lines; with it
   empty, no two marks are one crossing (FR-003), and the counts of the two are compared instead, a line where they
-  differ. Every disagreement is written in every run's log (SC-004), in one block as R2's WARNINGs are. R11 and R6
-  are worked out on the marks after the priorities and before the delay and the latest gate: the log is the
+  differ. Every disagreement is written in every run's log (SC-004), in one block as R2's WARNINGs are. R11 is
+  worked out on every mark read, kept and set aside alike, before the delay and the latest gate: the log is the
   referee's, and a mark held back at the delay's edge makes no false disagreement. The sources compared are
   timing devices -- the site's, the sub-folders', the one `X.source.txt` names --; the file's own lines (R4) are
-  no device and are compared with none.
+  no device and are compared with none, but each line a device adds that the file lacks (R4 rule 2) is a line of
+  its own -- "the file has no mark of rider 7 at the finish near 10:05:02; <device> has" --, so a main chronometer
+  writing the file with no sidecar is still seen missing a rider.
