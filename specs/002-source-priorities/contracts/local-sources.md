@@ -64,8 +64,8 @@ results.sources/
   is read.
 - **Names of the fetch's pattern are the fetch's, `ftp-` ones an FTP action's**: the fetch removes only names of
   its own pattern below, an FTP "Download" makes the `ftp-` ones the server's (the server's name made safe as an
-  id is, with its hash); a referee names their own sub-folders otherwise. A fetch's sub-folder is named `site-`, the device id with every
-  character but letters, digits, `.`, `_` and `-` made `_`, cut to 40 characters, then `-` and the first 8 hex
+  id is, with its hash); a referee names their own sub-folders otherwise. A fetch's sub-folder is named
+  `site-`, the device id with every character but letters, digits, `.`, `_` and `-` made `_`, cut to 40 characters, then `-` and the first 8 hex
   digits of the SHA-256 of the whole id: no id can reach outside the folder, name a reserved file, or meet another
   id on a disk that does not tell capitals apart. The id itself is in the sidecar.
 - Over FTP the same folder, beside the same file name, on the server, its sub-folders kept locally under `ftp-`; a
