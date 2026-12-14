@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,8 +31,8 @@
 
 ## Notes
 
-- Two markers remain, each with the default assumed until the maintainer answers: whether a finished rider's
-  finish is shown under "do not show a rider's latest gate" (FR-012), and how the program learns the time zone a
-  timing program's marks are written in (FR-015).
+- No marker remains: the maintainer answered three rounds of questions on 2026-12-14; their answers are the
+  "Decisions taken" section.
+- The next step, a plan, waits for the maintainer's direct word.
 - The feature depends on cycling-site's `specs/447-online-judge/` and on the timing programs' own priority
   (ChronometerPython `specs/004-source-priority/`).
