@@ -6,7 +6,7 @@ The program keeps no database: these are the shapes the run works with and the f
 
 | Field | Type | Rule |
 | --- | --- | --- |
-| device_id | text | from the site's answer, or the sidecar; a sub-folder's name when its sidecar names none |
+| device_id | text | from the site's answer, or the sidecar; the sub-folder's name when its sidecar names none |
 | priority | int 1-99 | smaller is more trusted; 50 when the site or the sidecar names none |
 | origin | site / folder | where its lines were read |
 | online_judge | bool | its id is `online-judge` (R5) |
@@ -40,6 +40,5 @@ source; for the delay and the latest gate, a count a stream.
 
 ## Files
 
-- `X.sources/<device>/<stem>.txt` and `<stem>.source.txt`: a device's lines and its sidecar
-  ([local-sources.md](contracts/local-sources.md)).
-- `X.sources/written.txt`: the checksum of the joined `X.txt` this program last wrote (R4).
+- `X.sources/<device>/`: a device's data file and its sidecar ([local-sources.md](contracts/local-sources.md)).
+- `X.sources/written.txt`: the checksum of `X.txt` as the last download wrote it, and the devices' order (R4).
