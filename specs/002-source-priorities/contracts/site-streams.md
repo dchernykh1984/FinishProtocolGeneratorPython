@@ -4,7 +4,8 @@ The site's side is cycling-site `specs/447-online-judge/contracts/timing-streams
 takes from it.
 
 - `GET /api/v1/group-times/` and `/finish-times/`: `devices`, each with `device_id`, `items` and `priority`. The
-  joined `items` beside them are no longer read: the program joins the devices' lines itself.
+  joined `items` are not read for these two: the program already joins the devices' lines itself
+  (`http_io._device_lines`); only the remote points' joined `items` are read today.
 - `GET /api/v1/remote-points/`: `points`, each with `point_number` and `devices` as above. A point listed twice,
   or a point number that is no whole number, is refused as today.
 - A device without `priority` has 50. A device with a priority outside 1-99 is refused with the rest of the

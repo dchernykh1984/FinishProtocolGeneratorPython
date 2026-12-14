@@ -22,8 +22,9 @@ point=0
 - `priority`: a whole number 1-99, a smaller one the more trusted.
 - `stream`: `crossings` for `number#time#action#` lines, `groups` for `group#time#` lines.
 - `point`: for `crossings`, the point the lines are of: 0 the finish line, n a control point.
-- A key not known is ignored; a value that cannot be read leaves that key at its default (`priority` 50) and is a
-  WARNING in the reader's log.
+- A key not known is ignored; a `priority` that is no whole number of 1-99, or another value that cannot be read,
+  makes the sidecar one that cannot be read: an ERROR, and the stream's priorities are not applied (the plan's
+  research R4, rule 4) -- a typo never raises a device above the others.
 
 A device writes its sidecar when it starts with a file and again when its priority, its point or its device id
 changes.
