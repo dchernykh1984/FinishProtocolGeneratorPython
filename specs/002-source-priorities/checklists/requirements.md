@@ -31,7 +31,8 @@
 
 ## Notes
 
-- Three markers remain, each with the default assumed until the maintainer answers: the same-crossing window
-  (FR-003), what the delay is counted from (FR-011), whether priorities work with local files too (FR-012).
-- The feature depends on cycling-site's `specs/447-online-judge/`: the site lists each device's priority with
-  its marks, and writes the online judge's crossings and its groups' starts as a device.
+- Two markers remain, each with the default assumed until the maintainer answers: whether a finished rider's
+  finish is shown under "do not show a rider's latest gate" (FR-012), and how the program learns the time zone a
+  timing program's marks are written in (FR-015).
+- The feature depends on cycling-site's `specs/447-online-judge/` and on the timing programs' own priority
+  (ChronometerPython `specs/004-source-priority/`).
