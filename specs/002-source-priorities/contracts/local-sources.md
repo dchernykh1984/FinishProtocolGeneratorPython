@@ -48,21 +48,23 @@ results.sources/
 ```
 
 - A device is a sub-folder holding a sidecar and its data file. The data file of a sidecar `<S>.source.txt` is
-  `<S>.txt` (its ending in any case), else `<S>`, else, for `<S>` ending with a dot, `<S>` without it -- the
-  inverse of the name above. Any other file in it is ignored (a chronometer's chip reads, its backups). A
-  sub-folder with no pair, or with two, is a WARNING and is not read.
+  `<S>.txt` (its ending in any case), else `<S>`, else, for `<S>` ending with a dot, `<S>` without it -- the inverse
+  of the name above. Any other file in it is ignored (a chronometer's chip reads, its backups). A sub-folder with
+  one data file and no sidecar is that device at the default priority (a WARNING); one that cannot be read -- two
+  pairs, a sidecar or a file that cannot be read -- is an ERROR, and that stream is read as before, with no
+  priorities.
 - A device whose sidecar names another stream than the folder's is an ERROR in the log and is not read; one whose
   sidecar names another point is read as the folder's point, with a WARNING naming both -- the referee's placing it
   there is the newer word.
 - **How a stream is read**: the stream's file is its list, every line in its order, as before; each line is a mark
-  of the device whose data file holds it; a line in no device's file is of the device the file's own sidecar
-  names, else the referee's own, never set aside; then the lines of a device the file knows nothing of (fewer
-  than half of its lines in the file), not a fetch's, in the sub-folders' order by name; with no file, the
-  devices' lines alone. A fetch writes its devices' lines into the file itself, so the file decides what of them
+  of the device whose data file holds it (lines compared decoded, without their line ends); a line in no device's
+  file is of the device the file's own sidecar names, else the file's, at the default priority; then all the lines
+  of a device none of whose lines is in the file, not a fetch's, in the sub-folders' order by name; with no file,
+  the devices' lines alone. A fetch writes its devices' lines into the file itself, so the file decides what of them
   is read.
-- **Names beginning with `site-` are the fetch's, with `ftp-` an FTP action's**: the fetch removes only names of
-  its own pattern below, an FTP "Download" makes the `ftp-` ones the server's; a referee names their own
-  sub-folders otherwise. A fetch's sub-folder is named `site-`, the device id with every
+- **Names of the fetch's pattern are the fetch's, `ftp-` ones an FTP action's**: the fetch removes only names of
+  its own pattern below, an FTP "Download" makes the `ftp-` ones the server's (the server's name made safe as an
+  id is, with its hash); a referee names their own sub-folders otherwise. A fetch's sub-folder is named `site-`, the device id with every
   character but letters, digits, `.`, `_` and `-` made `_`, cut to 40 characters, then `-` and the first 8 hex
   digits of the SHA-256 of the whole id: no id can reach outside the folder, name a reserved file, or meet another
   id on a disk that does not tell capitals apart. The id itself is in the sidecar.

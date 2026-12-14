@@ -37,7 +37,8 @@ change for a run with one source and no guard (SC-003).
 
 **Project Type**: desktop application.
 
-**Performance Goals**: a run with ten sources of a thousand marks each takes no perceptibly longer than today.
+**Performance Goals**: a run with ten sources of a thousand marks each takes no perceptibly longer than today;
+its WARNINGs go to the log in one block, and an auto-refresh writes only the new ones.
 
 **Constraints**: older versions of the program and of the other tools read every file this one writes (constitution
 II and III); the line formats `number#time#action#` and `group#time#` do not change.
@@ -55,7 +56,7 @@ II and III); the line formats `number#time#action#` and `group#time#` do not cha
 | III. Old files stay readable | The joined stream file is still written for an older version; the two new settings are appended as the last tags of `fpg_info.txt`. |
 | IV. One calculation for every view | Priorities and guards are resolved before the calculation; `protocol_rows.py` stays the one place a cell is worked out, with one more flag. |
 | V. Report, do not guess | Every mark set aside, every disagreement, and every run of Number of Tries or Eliminator Finals whose priorities were not applied is written to the log; nothing is filled in. |
-| VI. A failure is reported, not fatal | An unreadable sidecar or device file is a log line and that sub-folder is not read: its lines in `X.txt` are read as lines of no device (R4); the run goes on. |
+| VI. A failure is reported, not fatal | An unreadable sidecar or device file is an ERROR and that stream is read as today, without priorities (R4 rule 4); the run goes on. |
 | VII. Behaviour is proven by tests | Each slice names its tests; the golden protocols prove that a run without priorities or guards is byte for byte today's. |
 | VIII. Plain, attributable history | One-line commits, a pull request a slice, no AI credit. |
 
@@ -108,7 +109,7 @@ where the sources enter them. The calculation's code does not learn about priori
 
 The chronometers and the photo finish write the sidecar in their own pull requests (ChronometerPython
 `specs/004-source-priority/`, ChronometerAndroid `specs/002-source-priority/`, PhotoFinish
-`specs/015-site-upload/`); a device file without one has the default priority.
+`specs/015-site-upload/`); a device file without one is read at the default priority (R4 rule 4).
 
 ## Complexity Tracking
 
