@@ -9,7 +9,7 @@ specification now; then a plan, and only then the building. Do not go on to buil
 
 **Input**: The maintainer, 2026-12-14, in cycling-site issue
 [#447](https://github.com/dchernykh1984/cycling-site/issues/447) ("Online judge") and their answers of the same
-day. The site will count the crossings of gates from the tracks the riders' phones send and write them into the
+day to two rounds of questions. The site will count the crossings of gates from the tracks the riders' phones send and write them into the
 event's timing streams as one more timing device. The data of several timing sources then meet in this program,
 and each source has a priority: with several judges, whom to believe first and who is the backup; when two marks
 of a rider come close together from two sources, the more trusted source's is the one to keep. A result that
@@ -33,6 +33,19 @@ part is specified in cycling-site, `specs/447-online-judge/`.
   are used, so that the published results do not say where a rider is now -- races of days pass through wild
   places, and one who knows where the gates stand could wait for a rider there.
 - **No protocol is made by the site.** This program makes it, as today; with no marks yet it makes an empty one.
+
+Second round, the same day:
+
+- **The window in which two marks are one crossing stays "Minimal lap time".**
+- **Priorities work without the site too**: with local files and FTP, the timing programs writing their priority
+  into their files.
+- **The photo finish will send its crossings to the site** as a device with a priority of its own.
+- **The delay is counted from a mark's own moment, in UTC** -- the mark's time and this program's clock alike:
+  some races cross several time zones.
+- **A second guard beside the delay**: an option not to show a rider's latest gate at all. With both on, the
+  latest gate is not shown, and the gates before it only once the rider passed them earlier than now less the
+  delay.
+- **The live statistics** a watch reads by a rider's bib follow the same two rules.
 
 ## What the program does today
 
@@ -65,13 +78,15 @@ ends at 10:00:03.5 with the priorities as they were. Make the priorities equal: 
 
 **Acceptance Scenarios**:
 
-1. **Given** two sources' marks of one number at one point within the same-crossing window, **Then** the mark
-   of the smaller priority number is the crossing and the other is set aside, listed as a WARNING.
+1. **Given** two sources' marks of one number at one point closer together than "Minimal lap time", **Then**
+   the mark of the smaller priority number is the crossing and the other is set aside, listed as a WARNING.
 2. **Given** equal priorities, **Then** the run is what it is today.
 3. **Given** marks of one source alone, **Then** the run is what it is today.
-4. **Given** two marks further apart than the window, **Then** they are two crossings, and today's checks say
-   of them what they say today.
-5. **Given** a site that names no priorities, **Then** the run is what it is today.
+4. **Given** two marks further apart than "Minimal lap time", or the setting empty, **Then** they are two
+   crossings, and today's checks say of them what they say today.
+5. **Given** a site that names no priorities, or files that carry none, **Then** the run is what it is today.
+6. **Given** local files or FTP whose programs wrote their priorities, **Then** the choice is the same as with
+   the site.
 
 ---
 
@@ -157,8 +172,10 @@ number, the point, both times and both sources.
 
 ### User Story 6 - The results are published late enough to say nothing of where a rider is (Priority: P2)
 
-The referee sets a delay. A run then uses only the marks earlier than now less the delay: the protocols and the
-live statistics it publishes are those of that earlier moment.
+The referee sets a delay, or ticks "do not show a rider's latest gate", or both. With the delay a run uses only
+the marks earlier than now less the delay, both counted in UTC; with the option a rider's latest crossing is
+left out; with both, the latest is left out and the ones before it are used only when older than the delay. The
+protocols and the live statistics the run publishes follow the same rules.
 
 **Why this priority**: The riders' safety in a race of days through wild places.
 
@@ -168,8 +185,13 @@ statistics of this run; in a run 25 minutes later it is. With no delay the run i
 **Acceptance Scenarios**:
 
 1. **Given** a delay, **Then** no mark later than now less the delay is in what the run writes and sends.
-2. **Given** no delay, **Then** the run is today's.
-3. **Given** a delay and the race over for longer than it, **Then** the run holds everything.
+2. **Given** "do not show a rider's latest gate" and a rider who passed points 1, 2 and 3, **Then** the run
+   shows him points 1 and 2.
+3. **Given** both, and that rider having passed point 2 ten minutes ago with a delay of thirty, **Then** the run
+   shows him point 1 alone.
+4. **Given** neither, **Then** the run is today's.
+5. **Given** a race whose marks are written in one time zone and a computer in another, **Then** the delay is
+   the same as with both in one zone.
 
 ### Edge Cases
 
@@ -188,12 +210,10 @@ statistics of this run; in a run 25 minutes later it is. With no delay the run i
 
 - **FR-001**: Fetching a stream from the site MUST keep, for every mark and every group's start, the device
   that made it and that device's priority as the site gives it.
-- **FR-002**: Of marks of one number at one point within the same-crossing window, from sources of different
-  priorities, the crossing MUST be the mark of the smallest priority number.
-- **FR-003**: The same-crossing window MUST be [NEEDS CLARIFICATION: a setting of its own, in seconds, or
-  "Minimal lap time" as today? A chip marks a rider at 10:00:00 and his track at 10:00:07: to know them for one
-  crossing a window is needed. "Minimal lap time" is that window today, is empty by default, and also says how
-  short a lap may be. Assumed: a setting of its own, used only between sources of different priorities].
+- **FR-002**: Of marks of one number at one point closer together than the same-crossing window, from sources
+  of different priorities, the crossing MUST be the mark of the smallest priority number.
+- **FR-003**: The same-crossing window MUST be "Minimal lap time", as today: with it empty no two marks are one
+  crossing, and the run is today's whatever the priorities.
 - **FR-004**: Marks of sources of equal priority, a site's answer without priorities, and every check the
   program makes today -- crossings too many, before the group's start, closer than the least lap, a rider's own
   marks out of their order -- MUST be what they are today.
@@ -208,20 +228,29 @@ statistics of this run; in a run 25 minutes later it is. With no delay the run i
 - **FR-009**: Nothing MUST be filled in or supposed where no mark came.
 - **FR-010**: A `DSQ` mark MUST disqualify whatever its source's priority: a judge's decision is not a
   crossing.
-- **FR-011**: A delay MUST be a setting, none by default; with it a run MUST use only [NEEDS CLARIFICATION: the
-  marks whose own time is earlier than now less the delay -- or those that reached the site earlier than that?
-  A mark of an hour ago that a phone sends now tells where the rider was an hour ago. Assumed: by the mark's
-  own time], in the protocols and in the live statistics alike.
-- **FR-012**: The priorities MUST work [NEEDS CLARIFICATION: only with "Get data from site", where the site
-  names each device's priority, or with local files and FTP too -- then a program's priority must travel in
-  the files it writes, and how? Assumed: with the site only; local files and FTP give today's run].
+- **FR-011**: A delay MUST be a setting, none by default; with it a run MUST use only the marks whose own
+  moment is earlier than now less the delay, the marks' moments and this program's clock both taken in UTC.
+- **FR-012**: "Do not show a rider's latest gate" MUST be a setting, off by default; with it a run MUST leave
+  out each rider's latest crossing; with the delay as well, both rules hold. A rider's finish under it is
+  [NEEDS CLARIFICATION: a rider who has finished has the finish as his latest gate: is it shown? Assumed: the
+  option hides the latest crossing of a rider still riding; a finish is held back by the delay alone, so a
+  final protocol holds every finish].
+- **FR-013**: The live statistics MUST be made from what FR-011 and FR-012 leave.
+- **FR-014**: The priorities MUST work with local files and FTP as with the site: a timing program's priority
+  travels in the files it writes (ChronometerPython `specs/004-source-priority/`), in a way an older version of
+  this program still reads the files; files that carry none give today's run.
+- **FR-015**: To count the delay in UTC the program MUST know the time zone each source's marks are written in:
+  the site's answer names it for the marks the site writes; for the others it is
+  [NEEDS CLARIFICATION: a chronometer writes its own clock's local time -- is that always the event's zone, the
+  site's to name, or must every timing program say its zone with its marks, a race of several zones having
+  devices in each? Assumed: the timing programs say their zone with their priority].
 
 ### Key Entities
 
 - **Source**: a timing device of the event as the site lists it -- its id, its priority.
 - **Mark**: a number, a time, an action, a point -- and now its source.
 - **Crossing**: the mark chosen of those the sources made of one passing.
-- **Delay**: how long ago a mark must be to count in a run.
+- **Delay**: how long ago a mark must be to count in a run; and whether a rider's latest gate is shown.
 
 ## Success Criteria
 
@@ -236,10 +265,10 @@ statistics of this run; in a run 25 minutes later it is. With no delay the run i
 
 ## Assumptions
 
-Each stands until the maintainer confirms it (asked 2026-12-14).
+Each stands until the maintainer confirms it.
 
-- This program has no setting of priorities of its own: each comes with its device from the site.
+- This program has no setting of priorities of its own: each comes with its source -- from the site, or from the
+  source's files.
 - A track's time is marked in a protocol by a sign beside it and a line under the table saying what it means.
-- The timing programs' line stays `number#time#action#`; what a mark's source is travels beside the lines, in
-  the site's answer.
-- The delay is for what is published; a final run is made with none.
+- The timing programs' line stays `number#time#action#`; what a mark's source is travels beside the lines.
+- The delay and the hidden latest gate are for what is published; a final run is made with neither.
