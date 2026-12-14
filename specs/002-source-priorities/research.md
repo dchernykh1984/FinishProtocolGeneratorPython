@@ -53,7 +53,8 @@ Facts about the program are from its code on 2026-12-14 (main fe33b3b).
   they leave out: the lines a device adds (R4, rule 2) are not
   theirs -- a main chronometer and its backup would break Number of Tries' pairing of a start and a finish --, and
   a stream that has only a folder gives them nothing, said once. The heat list Eliminator Finals write for the
-  chronometer is made from every mark: the delay holds back what is published, not the next round.
+  chronometer is made from every mark: the delay holds back what is published, not the next round -- the brackets
+  are built twice, from every mark for the heat list and from what the delay leaves for what is published.
 
 ## R3. Where a source's device and priority live, without the site
 
@@ -126,10 +127,11 @@ and a line the referee changed in the file stays so.
   crossing -- a lap (`lap_parts`), a split (`split_text`), the result (`result_parts`) and Custom Start's start
   (`time_shift_text`) -- is marked `from_track` when that crossing is the online judge's while another source -- a
   device, or the file's own lines -- timed the same point, on the marks read, kept and set aside alike, that the
-  delay and the latest gate leave: a crossing held back changes no sign on others' times, so the sign tells of no
+  delay and the latest gate leave -- a hidden latest gate takes away every mark of its crossing, those the priorities
+  set aside included --: a crossing held back changes no sign on others' times, so the sign tells of no
   recent crossing (SC-005). The HTML shows the time followed by ` *`; the document keeps the cell's `text` a plain
-  time -- CupProtocolGenerator parses it as one -- and carries the sign in the cell's `sub`, after what the sub
-  holds. Under the table, "* the time is taken from the rider's track" in the protocol's language; an event timed
+  time -- CupProtocolGenerator parses it as one -- and carries the sign in the cell's `sub`, as a plain string and
+  its first line, so the sub's limit of ten lines (`_fit_lines`) never folds it into a joined line. Under the table, "* the time is taken from the rider's track" in the protocol's language; an event timed
   by the online judge alone shows no sign and one line saying its times come from tracks. Each crossing so marked
   is a line of the run's log too, naming the rider, the point and the time (FR-007, US4 scenario 1).
 - **A time of two crossings** -- a lap, a control point's segment, a Custom Start result -- is marked when either
@@ -171,7 +173,8 @@ and a line the referee changed in the file stays so.
      crossing (his latest mark but `DSQ`) and every mark of his there that belongs to that crossing -- at a control
      point every mark of his there since his last crossing of the finish line, the lap the calculation matches it
      to; at the finish line every mark within "Minimal lap time" of the latest (with it 0, the latest alone: two
-     marks at the line are two laps then, as today); `DSQ` marks stay;
+     marks at the line are two laps then, as today); `DSQ` marks stay, but the reason of one at that hidden point
+     is printed without its point ("CP n: ..." would tell where the rider is);
   4. and calculates again.
   A finished rider keeps every mark the delay leaves (FR-012). With a rider who passed point 1 an hour ago, point 2
   forty minutes ago and point 3 ten minutes ago, and a delay of thirty: point 3 is held back by the delay, point 2

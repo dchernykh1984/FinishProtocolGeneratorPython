@@ -90,6 +90,8 @@ app/calculator.py       + a crossing keeps its source; the run's second pass for
 app/protocol_rows.py    + a lap's and a split's "from a track" flag; the line that explains it
 app/html_writer.py, app/protocol_document.py   + the sign and the line, in the HTML and the document
 app/live_stats.py       nothing: it is made from what the step kept
+app/eliminator.py       + the brackets built twice under a delay: every mark for the heat list, the delayed ones
+                        for what is published
 app/config.py, app/file_io.py, app/main_window.py   + the two settings; the run reads streams through sources.py;
                         a fetch writes the folder beside the file
 specs/app/              files.md, scoring.md, site-exchange.md, protocols.md updated
