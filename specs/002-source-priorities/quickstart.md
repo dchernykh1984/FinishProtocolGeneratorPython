@@ -10,8 +10,11 @@
    priorities and the judge's win; with two chronometers at 1 and the judge at 9, the chronometers' doubles give
    today's ERROR and the judge's marks are set aside; a chronometer's `nextStage` and the judge's `nextLap` of one
    crossing: the judge's is set aside.
-3. **The file decides** (R4): after a fetch, change a line of `results.txt` by hand: the changed line is read as
-   the file's own; remove one: it stays out; empty the file: no fetched mark comes back. A test fetch, then the
+3. **The file decides** (R4): after a fetch, change a line of `results.txt` by hand: the changed line is the
+   referee's own and wins over chips at 2; remove one: it stays out; empty the file: no fetched mark comes back.
+   With an FTP device most of whose lines are in the file, fix `51#...` to `15#...`: rider 51 gets no mark back. A
+   backup's files copied into a sub-folder of the referee's: its marks are added. A device removed from the FTP
+   server: gone after the next Download. A test fetch, then the
    finish downloaded from FTP with no folder there: only the FTP lines are read. A local chronometer writing
    `results.txt` and a remote one by FTP Merge with its folder: both chronometers' lines are read.
 4. **The run writes no input file** (R4): a stream with no file and a folder the referee made: the devices' lines
@@ -25,12 +28,13 @@
    the judge alone marked for one rider shows the sign in his result; a lap opened by the judge's crossing too.
 8. **The guards** (US6): with 30 minutes, a mark of ten minutes ago is in no protocol and no live statistics; with
    "do not show a rider's latest gate" a rider who passed points 1, 2 and 3 shows 1 and 2, also with chips and
-   the judge both at point 3 and "Minimal lap time" 0; with both, and point 2 ten minutes ago, 1 alone; a finished
-   rider shows all once the delay has passed his finish, also with "Disable DNF" on and a rider stopped by a
+   the judge both at control point 3 and "Minimal lap time" 0; with both, and point 2 ten minutes ago, 1 alone; a
+   finished rider shows all once the delay has passed his finish, also with "Disable DNF" on and a rider stopped by a
    `finish` mark with laps left; a mark with no day is held back and named; a chronometer's mark is read as
    standard time, the same before and after summer time ends.
-9. **The disagreements** (R11): chips miss lap 3 of 5 of one rider the judge timed: one line naming both counts
-   and the missing crossing's time.
+9. **The disagreements** (R11): chips miss lap 2 and the judge lap 4 of one rider: two lines, each with its time;
+   a backup at 2 beside chips at 1 for 200 riders: every mark set aside is a line. A hand chronometer at 2 in
+   Finish mode pulls a lapped rider whose chip at 1 marked `nextLap`: he finishes, at the chip's time.
 10. **Number of Tries** (R2): with two sources of different priorities the run is today's and the log says the
     priorities were not applied; the delay holds back its marks.
 11. **Old files** (constitution III): a `fpg_info.txt` written by the previous version loads, and one written by this

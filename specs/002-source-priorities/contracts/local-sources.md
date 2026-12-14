@@ -55,13 +55,16 @@ results.sources/
   sidecar names another point is read as the folder's point, with a WARNING naming both -- the referee's placing it
   there is the newer word.
 - **How a stream is read**: the stream's file is its list, every line in its order, as before; each line is a mark
-  of the device whose data file holds it, a line in no device's file is the file's own (its own sidecar's device,
-  else the default priority); then the lines a device has that the file lacks, from the sub-folders not named
-  `site-`, in the sub-folders' order by name; with no file, the devices' lines alone. A fetch writes its devices'
-  lines into the file itself, so the file decides what of them is read.
-- **Names beginning with `site-` are the fetch's**: it replaces all of them at every fetch and no others; a
-  referee names their own sub-folders otherwise. A fetch's sub-folder is named `site-`, the device id with every
+  of the device whose data file holds it; a line in no device's file is of the device the file's own sidecar
+  names, else the referee's own, never set aside; then the lines of a device the file knows nothing of (fewer
+  than half of its lines in the file), not a fetch's, in the sub-folders' order by name; with no file, the
+  devices' lines alone. A fetch writes its devices' lines into the file itself, so the file decides what of them
+  is read.
+- **Names beginning with `site-` are the fetch's, with `ftp-` an FTP action's**: the fetch removes only names of
+  its own pattern below, an FTP "Download" makes the `ftp-` ones the server's; a referee names their own
+  sub-folders otherwise. A fetch's sub-folder is named `site-`, the device id with every
   character but letters, digits, `.`, `_` and `-` made `_`, cut to 40 characters, then `-` and the first 8 hex
   digits of the SHA-256 of the whole id: no id can reach outside the folder, name a reserved file, or meet another
   id on a disk that does not tell capitals apart. The id itself is in the sidecar.
-- Over FTP the same folder, beside the same file name, on the server; a sidecar there is copied, never merged.
+- Over FTP the same folder, beside the same file name, on the server, its sub-folders kept locally under `ftp-`; a
+  sidecar there is copied, never merged.

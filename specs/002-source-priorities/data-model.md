@@ -8,13 +8,14 @@ The program keeps no database: these are the shapes the run works with and the f
 | --- | --- | --- |
 | device_id | text | from the site's answer, or the sidecar; the sub-folder's name when its sidecar names none; the file's name for the file's own lines |
 | priority | int 1-99 | smaller is more trusted; 50 when the site or the sidecar names none |
-| origin | site / folder / file | a fetch's sub-folder, the referee's or an FTP one, or the stream's file itself (R4) |
+| origin | site / ftp / folder / file | a fetch's sub-folder (`site-`), an FTP one (`ftp-`), the referee's, or the stream's file itself (R4) |
 | online_judge | bool | its id is `online-judge` (R5) |
 
 ## Mark -- a line of a crossing stream (finish, control point)
 
-`FinishCompetitorElement` as today -- number, time, action, penalty -- and its `source` (Source, or none for a
-stream with no folder). The marks reach the calculation in the order read (R4), less those set aside.
+`FinishCompetitorElement` as today -- number, time, action, penalty -- and its `source` (Source; none for a stream
+with no folder and no `X.source.txt`; the referee's own, priority 0, for a hand line, R4). The marks reach the
+calculation in the order read (R4), less those set aside.
 
 ## GroupStart -- a line of the groups stream
 
@@ -29,7 +30,7 @@ it (R6).
 ## Set aside -- a mark the step left out
 
 Not kept: each is one WARNING in the run's log -- number, point, its time and source, and the kept mark's time and
-source; for the delay and the latest gate, a count a stream.
+source; for the delay and the latest gate, a count a stream, a mark with no day named.
 
 ## Settings (`fpg_info.txt`, appended)
 
@@ -41,5 +42,5 @@ source; for the delay and the latest gate, a count a stream.
 ## Files
 
 - `X.sources/<device>/`: a device's data file and its sidecar ([local-sources.md](contracts/local-sources.md));
-  names beginning with `site-` are the fetch's.
+  names beginning with `site-` are the fetch's, with `ftp-` an FTP action's.
 - `X.source.txt` beside `X.txt`: the sidecar of a device writing the stream's file itself, if one does.
