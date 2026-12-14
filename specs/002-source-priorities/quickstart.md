@@ -14,8 +14,11 @@
    file's own, at 50; remove one: it stays out; empty the file: no fetched mark comes back. With an FTP device
    some of whose lines are in the file, delete 60 of its 100 doubles: they stay deleted. A backup's files copied
    into a sub-folder of the referee's: its marks are added, once. A device removed from the FTP server, or the
-   server's whole folder gone: gone after the next Download. A sub-folder with two pairs: an ERROR and the stream
-   read as today; one with a data file alone: read at 50. A server sub-folder named `../x` or `Chips` beside
+   server's whole folder gone: gone after the next Download. A sub-folder with two pairs: an ERROR, the stream read
+   with the other devices and no priorities, with no `X.txt` too; an older chronometer's folder copied whole (its
+   results, chip reads, beam breaks): read at 50. The stream switched from FTP to the site: the `ftp-` devices are
+   named and not read. The server's `results.source.txt` at 1: the main's lines keep 1 locally. Under auto-refresh
+   every run's log lists its set-aside marks. A server sub-folder named `../x` or `Chips` beside
    `chips`: kept apart, inside the folder. A device's file in cp1251 with CRLF: its lines found in the UTF-8 file.
 4. **The run writes no input file** (R4): a stream with no file and a folder the referee made: the devices' lines
    are read, and no file appears.

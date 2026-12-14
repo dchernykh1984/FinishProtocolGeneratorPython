@@ -21,18 +21,20 @@ Facts about the program are from its code on 2026-12-14 (main fe33b3b).
   but `DSQ` -- `finish`, `nextLap`, `nextStage` and a line with no action (`calculator.py`, the lap loop; `files.md`).
   A `DSQ` mark is never grouped and never set aside (FR-010).
 - **A decision a mark carries is kept**: a `finish` mark -- a rider pulled as a finisher in Finish mode -- or a
-  penalty in a mark's fourth field, set aside for its time, passes to the earliest kept mark of its group, whose
-  time stays the more trusted source's -- to one mark only, so a penalty is never doubled; the WARNING says so. A
+  penalty in a mark's fourth field, set aside for its time, passes to the earliest kept mark of its group of the same
+  number -- a penalty counts only on the rider's own number (the control-point loop) --, whose time stays the more
+  trusted source's: to one mark only, so a penalty is never doubled, and a kept mark's own penalty stays where it
+  has one; the WARNING says so, and says it when no kept mark of that number takes it. A
   judge's decision is not a crossing (FR-010's reason), and no time is made up (FR-009). Put to the maintainer to
   confirm.
 - **A group**: a mark and every later mark within "Minimal lap time" of that first mark -- measured from the
   group's first mark, not from mark to mark; the next mark after the window begins the next group (FR-003).
 - **The choice**: of a group, every mark of the smallest priority number present is kept; every mark of a larger
   number is set aside, one WARNING each naming the number, the point, both times and both sources (FR-006), every
-  one of them -- written to the log in one block a run, and an auto-refresh writes only those it did not write
-  before, so a mark set aside again is not written again. So marks of one priority are all kept, and today's checks
-  see them as today -- a backup at the same number still gives today's ERROR of a crossing recorded twice, whatever
-  a less trusted source adds (FR-004).
+  one of them, in every run's log -- each run, an auto-refresh's too, begins its log anew (`_on_generate`), so each
+  holds all its own WARNINGs --, written in one block rather than a line at a time. So marks of one priority are all
+  kept, and today's checks see them as today -- a backup at the same number still gives today's ERROR of a crossing
+  recorded twice, whatever a less trusted source adds (FR-004).
 - **The order**: the groups are found on a copy sorted by time; the calculation gets the marks in the order they
   were read (R4) with those set aside taken out, since the order decides results today -- a control point takes
   the first mark in the list inside its lap's window, a group its first line, and the groups' tables print in the
@@ -74,25 +76,32 @@ where the referee chose to download or merge into it).
 1. **The file's lines**, every one, in the file's order, as today. Each is a mark of the device whose data file in
    `X.sources/` holds that line -- lines compared as the program reads them, decoded and without their line ends,
    so a device's file in cp1251 with CRLF meets the file's UTF-8 with LF; counted by how many times each holds it,
-   so two identical lines of two devices are one each --; a line in no device's file is of the device the file's
+   so two identical lines of two devices are one each, the earlier sub-folder by name first --; a line in no
+   device's file is of the device the file's
    own sidecar names (`X.source.txt`, a chronometer writing `X.txt` itself), else of the file, at the default
    priority, 50, as any source that names none (FR-014): a line typed or corrected by hand competes as such, and
    the log says how many lines are the file's own (INFO; a WARNING where the folder holds a fetch's devices, so a
-   fetch broken half-way is seen).
-2. **A device none of whose lines is in the file** -- a sub-folder the referee made or an FTP action wrote --
-   adds all its lines after the file's, in the sub-folders' order by name, each in its file's order: a backup's
-   marks copied in beside the main's. A device some of whose lines are in the file is taken as written into it:
-   the file decides its lines, so a line the referee changed or took out there stays so, however many; the log
-   says so for each such device. A fetch's sub-folders never add: their lines are written into `X.txt` itself.
-   The log says how many lines each device added (INFO).
-3. **No file**: the devices' lines alone, by rule 2 -- a meeting the referee builds from the devices' files.
+   fetch broken half-way is seen). The file's own lines time their point as any source does for the track's mark
+   (R6); they are no device, so R11 compares them with none.
+2. **A device none of whose lines is in the file** -- a sub-folder the referee made, or an FTP action's while the
+   stream is downloaded from FTP -- adds all its lines after the file's, in the sub-folders' order by name, each in
+   its file's order: a backup's marks copied in beside the main's. A device some of whose lines are in the file is
+   taken as written into it: the file decides its lines, so a line the referee changed there stays so. Each
+   device's verdict is a WARNING naming it and its counts -- one identical line by chance is seen there. To take a
+   device out, its sub-folder is removed: lines of it all taken out of the file come back by this rule. A fetch's
+   sub-folders never add, their lines being written into `X.txt` itself; nor do `ftp-` ones while the stream comes
+   from the site or the disk -- left over from an earlier FTP stream, they are named in a WARNING and not read.
+3. **No file**: the lines of every device in the folder, the fetch's too -- a meeting built from the devices'
+   files, or a fetched stream whose `X.txt` is gone.
 4. **A sub-folder that cannot be read** -- two pairs in it, a sidecar that cannot be read, a data file that cannot
-   be opened -- is an ERROR naming it, and that stream is read as today, its priorities not applied: a device
-   that failed is never raised above the others. A sub-folder with one data file and no sidecar is that device,
-   at the default priority (a WARNING) -- an older chronometer's file copied in.
+   be opened -- is an ERROR naming it; that stream is read by rules 1-3 with the devices that could be read, and
+   its priorities are not applied, every mark kept as at equal priorities: a device that failed is never raised
+   above the others, and no stream is emptied by it. A sub-folder with no sidecar is one device at the default
+   priority (a WARNING) when it holds one data file: the `.txt` file every other file there is a side file of
+   (`side_file`'s `<S>.<kind>.<ending>`, an older chronometer's chip reads and beam breaks beside its results).
 
 So a stream with no folder is read as today, a fetched stream is read in the file's order whatever its devices,
-and a line the referee changed or took out of the file stays so.
+and a line the referee changed in the file stays so.
 
 ## R5. The site's answers
 
@@ -113,10 +122,10 @@ and a line the referee changed or took out of the file stays so.
 - **Decision**: a crossing keeps its source through the calculation (`FinishCompetitorElement.source`, and the
   crossing and split arrays of `FinishProtocolElement` beside them). Every cell that shows a time made from a
   crossing -- a lap (`lap_parts`), a split (`split_text`), the result (`result_parts`) and Custom Start's start
-  (`time_shift_text`) -- is marked `from_track` when that crossing is the online judge's while another source
-  timed the same point in the run (FR-007). The HTML and the document show the time followed by ` *` and, under
-  the table, "* the time is taken from the rider's track" in the protocol's language; an event timed by the
-  online judge alone shows no sign and one line saying its times come from tracks.
+  (`time_shift_text`) -- is marked `from_track` when that crossing is the online judge's while another source -- a
+  device, or the file's own lines -- timed the same point in the run (FR-007). The HTML and the document show the
+  time followed by ` *` and, under the table, "* the time is taken from the rider's track" in the protocol's
+  language; an event timed by the online judge alone shows no sign and one line saying its times come from tracks.
 - **A time of two crossings** -- a lap, a control point's segment, a Custom Start result -- is marked when either
   of them is the online judge's under that rule. A group's start taken from the online judge's line, where
   another source gave starts in the run, is one of the two moments of every time computed from it -- the first lap,
@@ -172,18 +181,21 @@ and a line the referee changed or took out of the file stays so.
 
 ## R9. FTP
 
-- **Decision**: where a stream is downloaded from FTP, the server's `X.sources/` sub-folders are kept locally as
-  `X.sources/ftp-<safe name>/` -- the server's name made safe as a fetch's id is (characters but letters, digits,
-  `.`, `_` and `-` made `_`, cut to 40, then `-` and the first 8 hex digits of the SHA-256 of the whole name), so
-  no name reaches outside the folder, names a file Windows refuses, or meets another on a disk that does not tell
-  capitals apart -- and handled by the stream's action as the stream's file is: "Download" makes the `ftp-`
-  sub-folders the server's, removing those the server no longer has, all of them when the server has no
-  `X.sources/`; "Merge" adds the server's lines to the local device file of the same sub-folder and replaces its
-  sidecar with the server's (a sidecar is never merged line by line); "Merge+Remove" also deletes the server's
-  data files once the local ones are written, leaving their sidecars, so the next data file there is paired. A
-  server sub-folder with a data file and no sidecar is read as R4 rule 4 says. The sub-folders are written first,
-  each file in one step, then the stream's file, as a fetch does. The referee's own sub-folders and the fetch's
-  are never touched.
+- **Decision**: where a stream is downloaded from FTP, the server's `X.source.txt` comes with `X.txt` -- replaced by
+  a Download, never merged, removed with the server's -- and the server's `X.sources/` sub-folders are kept locally
+  as `X.sources/ftp-<safe name>/` -- the server's name made safe as a fetch's id is (characters but letters,
+  digits, `.`, `_` and `-` made `_`, cut to 40, then `-` and the first 8 hex digits of the SHA-256 of the whole
+  name), so no name reaches outside the folder, names a file Windows refuses, or meets another on a disk that does
+  not tell capitals apart. Of a server sub-folder only its pair is copied, under the fetch's own names,
+  `lines.txt` and `lines.source.txt`; one with two pairs is an ERROR (R4 rule 4) and is not copied. The stream's
+  action handles them as the stream's file: "Download" makes the `ftp-` sub-folders the server's, removing those
+  the server no longer has -- all of them when a listing of the server's folder succeeded and shows no
+  `X.sources/`; a listing refused leaves them and is an ERROR --; "Merge" adds the server's lines to the local
+  data file of the same sub-folder and replaces its sidecar with the server's (a sidecar is never merged line by
+  line); "Merge+Remove" also deletes the server's data files once the local ones are written, leaving their
+  sidecars, so the next data file there is paired. A server sub-folder with a data file and no sidecar is read as
+  R4 rule 4 says. The sub-folders are written first, each file in one step, then the stream's file, as a fetch
+  does. The referee's own sub-folders and the fetch's are never touched.
 - **Why**: FR-014: priorities with FTP as with the site. Today no timing program uploads to FTP; a server's
   folder is put there by other means.
 
@@ -202,6 +214,8 @@ and a line the referee changed or took out of the file stays so.
   mark of the other within that window is a WARNING naming the rider, the point, both sources and its time, the
   counts equal or not -- the chips' missed lap 2 and the judge's missed lap 4 of one rider are two lines; with it
   empty, no two marks are one crossing (FR-003), and the counts of the two are compared instead, a line where they
-  differ. Every disagreement is written (SC-004), in one block a run as R2's WARNINGs are. The sources compared are
+  differ. Every disagreement is written in every run's log (SC-004), in one block as R2's WARNINGs are. R11 and R6
+  are worked out on the marks after the priorities and before the delay and the latest gate: the log is the
+  referee's, and a mark held back at the delay's edge makes no false disagreement. The sources compared are
   timing devices -- the site's, the sub-folders', the one `X.source.txt` names --; the file's own lines (R4) are
   no device and are compared with none.
