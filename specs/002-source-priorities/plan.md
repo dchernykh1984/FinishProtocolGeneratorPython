@@ -38,7 +38,7 @@ change for a run with one source and no guard (SC-003).
 **Project Type**: desktop application.
 
 **Performance Goals**: a run with ten sources of a thousand marks each takes no perceptibly longer than today;
-its WARNINGs go to the log in one block, and an auto-refresh writes only the new ones.
+its WARNINGs go to the run's log in one block.
 
 **Constraints**: older versions of the program and of the other tools read every file this one writes (constitution
 II and III); the line formats `number#time#action#` and `group#time#` do not change.

@@ -59,14 +59,15 @@ results.sources/
 - **How a stream is read**: the stream's file is its list, every line in its order, as before; each line is a mark
   of the device whose data file holds it (lines compared decoded, without their line ends); a line in no device's
   file is of the device the file's own sidecar names, else the file's, at the default priority; then all the lines
-  of a device none of whose lines is in the file, not a fetch's, in the sub-folders' order by name; with no file,
-  the devices' lines alone. A fetch writes its devices' lines into the file itself, so the file decides what of them
-  is read.
-- **Names of the fetch's pattern are the fetch's, `ftp-` ones an FTP action's**: the fetch removes only names of
-  its own pattern below, an FTP "Download" makes the `ftp-` ones the server's (the server's name made safe as an
-  id is, with its hash); a referee names their own sub-folders otherwise. A fetch's sub-folder is named
-  `site-`, the device id with every character but letters, digits, `.`, `_` and `-` made `_`, cut to 40 characters, then `-` and the first 8 hex
-  digits of the SHA-256 of the whole id: no id can reach outside the folder, name a reserved file, or meet another
-  id on a disk that does not tell capitals apart. The id itself is in the sidecar.
-- Over FTP the same folder, beside the same file name, on the server, its sub-folders kept locally under `ftp-`; a
-  sidecar there is copied, never merged.
+  of a device none of whose lines is in the file -- the referee's, or an FTP action's while the stream comes from
+  FTP --, in the sub-folders' order by name; with no file, every device's lines. A fetch writes its devices' lines
+  into the file itself, so the file decides what of them is read.
+- **Names of the fetch's pattern are the fetch's, `ftp-` ones an FTP action's**: the fetch removes only names of its
+  own pattern below, an FTP "Download" makes the `ftp-` ones the server's (the server's name made safe as an id is,
+  with its hash); a referee names their own sub-folders otherwise. A fetch's sub-folder is named `site-`, the device
+  id with every character but letters, digits, `.`, `_` and `-` made `_`, cut to 40 characters, then `-` and the
+  first 8 hex digits of the SHA-256 of the whole id: no id can reach outside the folder, name a reserved file, or
+  meet another id on a disk that does not tell capitals apart. The id itself is in the sidecar.
+- Over FTP the same folder, beside the same file name, on the server, its sub-folders kept locally under `ftp-`
+  with their pair named `lines.txt` and `lines.source.txt`, and the server's `X.source.txt` beside `X.txt`; a
+  sidecar is copied, never merged.
