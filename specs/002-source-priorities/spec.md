@@ -281,5 +281,8 @@ Each stands until the maintainer says otherwise.
 - A track's time is marked in a protocol by a sign beside it and a line under the table saying what it means.
 - The timing programs' line stays `number#time#action#`; what a mark's source is travels beside the lines.
 - The delay and the hidden latest gate are for what is published; a final run is made with neither.
+- Number of Tries and Eliminator Finals keep today's run: in Number of Tries "Minimal lap time" is the shortest
+  attempt, not a window of one crossing, and Eliminator Finals read their files their own way; a run of either
+  with sources of different priorities says in the log that the priorities were not applied.
 - The site writes the online judge's marks in the event's time zone, as it writes the virtual race's; the
   computer this program runs on is set to that zone, as it is for the chronometers' marks today.
