@@ -11,12 +11,12 @@
    today's ERROR and the judge's marks are set aside; a chronometer's `nextStage` and the judge's `nextLap` of one
    crossing: the judge's is set aside.
 3. **The file decides** (R4): after a fetch, change a line of `results.txt` by hand: the changed line is the
-   referee's own and wins over chips at 2; remove one: it stays out; empty the file: no fetched mark comes back.
-   With an FTP device most of whose lines are in the file, fix `51#...` to `15#...`: rider 51 gets no mark back. A
-   backup's files copied into a sub-folder of the referee's: its marks are added. A device removed from the FTP
-   server: gone after the next Download. A test fetch, then the
-   finish downloaded from FTP with no folder there: only the FTP lines are read. A local chronometer writing
-   `results.txt` and a remote one by FTP Merge with its folder: both chronometers' lines are read.
+   file's own, at 50; remove one: it stays out; empty the file: no fetched mark comes back. With an FTP device
+   some of whose lines are in the file, delete 60 of its 100 doubles: they stay deleted. A backup's files copied
+   into a sub-folder of the referee's: its marks are added, once. A device removed from the FTP server, or the
+   server's whole folder gone: gone after the next Download. A sub-folder with two pairs: an ERROR and the stream
+   read as today; one with a data file alone: read at 50. A server sub-folder named `../x` or `Chips` beside
+   `chips`: kept apart, inside the folder. A device's file in cp1251 with CRLF: its lines found in the UTF-8 file.
 4. **The run writes no input file** (R4): a stream with no file and a folder the referee made: the devices' lines
    are read, and no file appears.
 5. **Tracks alone** (US2): the online judge's streams only, Custom Start: protocols as from a chronometer's files;
