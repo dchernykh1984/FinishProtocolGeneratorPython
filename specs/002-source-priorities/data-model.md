@@ -6,15 +6,15 @@ The program keeps no database: these are the shapes the run works with and the f
 
 | Field | Type | Rule |
 | --- | --- | --- |
-| device_id | text | from the site's answer, or the sidecar; the sub-folder's name when its sidecar names none |
+| device_id | text | from the site's answer, or the sidecar; the sub-folder's name when its sidecar names none; the file's name for the file's own lines |
 | priority | int 1-99 | smaller is more trusted; 50 when the site or the sidecar names none |
-| origin | site / folder | where its lines were read |
+| origin | site / folder / file | a fetch's sub-folder, the referee's or an FTP one, or the stream's file itself (R4) |
 | online_judge | bool | its id is `online-judge` (R5) |
 
 ## Mark -- a line of a crossing stream (finish, control point)
 
 `FinishCompetitorElement` as today -- number, time, action, penalty -- and its `source` (Source, or none for a
-stream read from its file alone).
+stream with no folder). The marks reach the calculation in the order read (R4), less those set aside.
 
 ## GroupStart -- a line of the groups stream
 
@@ -40,5 +40,6 @@ source; for the delay and the latest gate, a count a stream.
 
 ## Files
 
-- `X.sources/<device>/`: a device's data file and its sidecar ([local-sources.md](contracts/local-sources.md)).
-- `X.sources/written.txt`: the checksum of `X.txt` as the last download wrote it, and the devices' order (R4).
+- `X.sources/<device>/`: a device's data file and its sidecar ([local-sources.md](contracts/local-sources.md));
+  names beginning with `site-` are the fetch's.
+- `X.source.txt` beside `X.txt`: the sidecar of a device writing the stream's file itself, if one does.

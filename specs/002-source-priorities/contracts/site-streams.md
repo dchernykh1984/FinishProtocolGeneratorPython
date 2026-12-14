@@ -11,6 +11,6 @@ takes from it.
   answer, as an answer that is not lines is today.
 - `online-judge` is the site's device for the crossings it counts from riders' tracks; its lines are
   `bib#D H:M:S.mmm#nextLap#`, in the event's time zone.
-- Each device's lines go into `X.sources/site-<safe id>/lines.txt` with its sidecar, the joined lines into `X.txt`
-  as today, and the file's checksum and the devices' order into `X.sources/written.txt`
+- Each device's lines go into `X.sources/site-<safe id>/lines.txt` with its sidecar, and the joined lines into
+  `X.txt` as today, in the site's order; the fetch replaces the `site-` sub-folders it wrote before
   ([local-sources.md](local-sources.md)).

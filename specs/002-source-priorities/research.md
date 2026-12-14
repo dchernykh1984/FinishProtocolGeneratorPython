@@ -16,16 +16,22 @@ Facts about the program are from its code on 2026-12-14 (main fe33b3b).
 
 ## R2. The rule of choice
 
-- **Which marks**: within one stream (the finish line, a control point), the `finish` and `nextLap` marks of one
-  rider -- his number, or any number of his stage line (`is_same_competitor`) -- in time order. `DSQ` and
-  `nextStage` marks are never grouped and never set aside (FR-010), as the double-marks report compares
-  `finish` and `nextLap` alone (`calculator.report_double_marks`).
+- **Which marks**: within one stream (the finish line, a control point), every mark of one rider -- his number,
+  or any number of his stage line (`is_same_competitor`) -- that the lap loop counts as a crossing: every mark
+  but `DSQ` -- `finish`, `nextLap`, `nextStage` and a line with no action (`calculator.py`, the lap loop; `files.md`).
+  A `DSQ` mark is never grouped and never set aside (FR-010). A `finish` or `nextStage` mark set aside is named
+  with its action in its WARNING.
 - **A group**: a mark and every later mark within "Minimal lap time" of that first mark -- measured from the
   group's first mark, not from mark to mark; the next mark after the window begins the next group (FR-003).
 - **The choice**: of a group, every mark of the smallest priority number present is kept; every mark of a
   larger number is set aside, one WARNING each naming the number, the point, both times and both sources
-  (FR-006). So marks of one priority are all kept, and today's checks see them as today -- a backup at the same
-  number still gives today's ERROR of a crossing recorded twice, whatever a less trusted source adds (FR-004).
+  (FR-006) -- at most 50 such lines a run, then their count. So marks of one priority are all kept, and today's
+  checks see them as today -- a backup at the same number still gives today's ERROR of a crossing recorded twice,
+  whatever a less trusted source adds (FR-004).
+- **The order**: the groups are found on a copy sorted by time; the calculation gets the marks in the order they
+  were read (R4) with those set aside taken out, since the order decides results today -- a control point takes
+  the first mark in the list inside its lap's window, a group its first line, and the groups' tables print in the
+  lines' order.
 - "Minimal lap time" empty or 0: no group has two marks, nothing is set aside -- today's run.
 - **Groups' starts**: of one group's lines from sources of different priorities the smallest number's are kept,
   the others a WARNING (FR-005); lines of one priority stay as today, two of them the ERROR they are today.
@@ -33,6 +39,9 @@ Facts about the program are from its code on 2026-12-14 (main fe33b3b).
   shortest attempt, not a window of one crossing, and a start and a finish of two attempts may fall inside it;
   Eliminator Finals read their files by a way of their own. A run of either with sources of different
   priorities says once in the log that the priorities were not applied (WARNING). The spec's assumptions say so.
+  The delay (R7) holds for them as for every run; "do not show a rider's latest gate" (R8) does not -- their
+  crossings are attempts and heats, not gates on a course -- and the log says so once when it is on. Eliminator
+  Finals read the stream's file alone: a stream that has only a folder (R4) gives them nothing, said once.
 
 ## R3. Where a source's device and priority live, without the site
 
@@ -49,31 +58,35 @@ Facts about the program are from its code on 2026-12-14 (main fe33b3b).
 
 ## R4. A stream's file and its folder together
 
-The run reads; it never writes a stream's file from the folder (constitution II: the program writes into an input
-file only where the referee chose to download or merge into it).
+The stream's file stays the stream's list, as today; its folder says who made each line and adds what the file
+lacks. The run reads; it never writes a stream's file (constitution II: the program writes into an input file only
+where the referee chose to download or merge into it).
 
-1. A stream whose folder is absent or holds no device is read from its file, as today.
-2. A stream whose folder holds devices is read from the folder when the file is absent or empty, or when the file
-   is exactly what the last download wrote -- a fetch from the site or an FTP action on the stream, each of which
-   writes the file as today and records its checksum in `X.sources/written.txt`.
-3. Otherwise -- the referee changed the file by hand since, or put lines there no download wrote -- the file is
-   read, as today, and the log says that the priorities of that stream were not applied and why (WARNING).
+1. **The file's lines**, every one, in the file's order, as today. Each is a mark of the device whose data file in
+   `X.sources/` holds that line -- counted by how many times each holds it, so two identical lines of two devices
+   are one each --; a line in no device's file is the file's own: of the device its own sidecar names
+   (`X.source.txt`, a chronometer writing `X.txt` itself), else of the file, at the default priority 50.
+2. **Lines a device has that the file lacks** follow, in the sub-folders' order by name, each in its file's
+   order -- from the sub-folders the referee made or an FTP action wrote. Not from the site's (`site-` names): a
+   fetch writes their lines into `X.txt` itself, so a line the referee took out of `X.txt` stays out, and an
+   emptied `X.txt` brings no fetched mark back. The log says how many lines each device added (INFO).
+3. **No file**: the devices' lines alone, by rule 2 -- a meeting the referee builds from the devices' files.
 
-Where the devices read all have one priority, their lines are taken in the order the file has them (2, after a
-download) or in their folders' order by name (a folder the referee made): today's order, so a run with equal
-priorities is today's run.
+So a stream with no folder is read as today, a fetched stream is read in the file's order whatever its devices,
+and a hand correction of the file is kept: a line changed by hand is the file's own, a line removed stays out.
 
 ## R5. The site's answers
 
 - **Decision**: `http_io` keeps, for every stream, each device's id, lines and priority from the answer's
   `devices` -- and for the control points from each point's `devices`, where today only the point's joined `items`
   are read (contract: [site-streams.md](contracts/site-streams.md)). A device without `priority` (a site before
-  the field) has the default, 50. The devices' order is the site's, as today; the download writes it into
-  `written.txt`.
+  the field) has the default, 50.
+- **A fetch** writes the stream's file as today -- the devices' lines joined in the site's order, which is the
+  joined `items` the site gives -- and each device's lines with its sidecar into `X.sources/site-<safe id>/`
+  (the contract's name). It replaces every sub-folder whose name begins with `site-` -- a device no longer on the
+  site loses its own -- and leaves every other; the contract keeps names beginning with `site-` for the fetch.
 - **The online judge** is the device whose id is `online-judge`, the site's own (cycling-site
   `specs/447-online-judge/contracts/timing-streams.md`).
-- **A fetch** replaces the sub-folders it wrote before (named `site-<id>`) and leaves the referee's own; a device
-  no longer on the site loses its sub-folder.
 
 ## R6. A track's time in the protocols
 
@@ -84,6 +97,11 @@ priorities is today's run.
   timed the same point in the run (FR-007). The HTML and the document show the time followed by ` *` and, under
   the table, "* the time is taken from the rider's track" in the protocol's language; an event timed by the
   online judge alone shows no sign and one line saying its times come from tracks.
+- **A time of two crossings** -- a lap, a control point's segment, a Custom Start result -- is marked when either
+  of them is the online judge's under that rule. A group's start taken from the online judge's line, where
+  another source gave starts in the run, is marked where the protocol shows that start.
+- **SC-003** is for runs without the online judge's marks: with them the sign and the line appear even at equal
+  priorities, as FR-007 and US4 ask.
 - **Why**: one place works the flag out for both outputs (constitution IV); an asterisk is used by no cell of
   the protocols today (checked in `protocol_rows.py`, `html_writer.py`, `protocol_document.py`).
 
@@ -91,24 +109,32 @@ priorities is today's run.
 
 - **Decision**: a setting in whole minutes, none by default. A run with it keeps only the crossing streams' marks
   -- of the finish line and the control points, `DSQ` marks too, as a judge's mark says where a rider was --
-  whose moment is earlier than now less the delay. A mark's `D H:M:S.mmm` is the computer's local time (the
-  maintainer, 2026-12-14: the timing programs write in the generator's zone, the site writes the online judge's
-  in the event's); it is brought to UTC by the computer's zone, and compared with the clock's UTC. In the hour
-  that happens twice when summer time ends, the later of its two readings is taken, and a time in the hour that
-  is skipped when it begins is read as after the jump -- each the reading that holds a mark back longer. Group
-  starts are not held back: a start says nothing of where a rider is.
+  whose moment is earlier than now less the delay, both in UTC. Group starts are not held back: a start says
+  nothing of where a rider is.
+- **A mark's moment**: a mark's `D H:M:S.mmm` is read as the computer's local standard time -- its zone's offset
+  without the summer hour -- and brought to UTC by that offset. The desktop chronometer writes standard time
+  unless its referee ticks "Summer time (+1h)", which is unticked at every start (WindowsChronometerPython
+  `models.format_time`); a standard reading has no hour that happens twice or is skipped, so the delay is the same
+  before and after summer time ends (US6 scenario 5).
+- **Marks in summer wall time** -- the online judge's, which the site writes in the event's zone, and a
+  chronometer's with the box ticked -- are held back up to an hour longer in summer, never released early
+  (SC-005); they sit an hour from a standard-time chronometer's and do not group (R11 lists them). In a zone with no
+  summer time the two are one. **Asked of the maintainer**: which of the two the timing programs and the site
+  keep in a zone with summer time.
 - **A mark with no day** (an older file, a line typed by hand) cannot be placed in time: with a delay on it is held
   back and named in the log (WARNING).
 
 ## R8. "Do not show a rider's latest gate"
 
 - **Decision**: a setting, off by default. A run with it:
-  1. calculates once on every mark (after the priorities, before the delay) to learn who has finished -- a rider
-     whose laps are all completed by counted crossings (`lap_completed` of his last lap), not the `finished`
-     flag, which "Disable DNF" sets for everyone;
-  2. of each rider who has not finished, sets aside his latest gate: the point (the finish line or a control
-     point) of his latest `finish` or `nextLap` mark, and every mark of his at that point within "Minimal lap
-     time" of it -- one gate, however many devices marked it; `DSQ` and `nextStage` marks stay;
+  1. calculates once on every mark (after the priorities, before the delay), its log not kept, to learn who has
+     finished -- by the calculation's own rule with "Disable DNF" left out: all his laps completed by counted
+     crossings, or a `finish` mark after his start (`calculator.py`, `scoring.md`);
+  2. of each rider who has not finished, sets aside his latest gate: the point of his latest crossing (his latest
+     mark but `DSQ`) and every mark of his there that belongs to that crossing -- at a control point every mark of
+     his there since his last crossing of the finish line, the lap the calculation matches it to; at the finish
+     line every mark within "Minimal lap time" of the latest (with it 0, the latest alone: two marks at the line
+     are two laps then, as today); `DSQ` marks stay;
   3. then applies the delay (R7) to what is left;
   4. and calculates again.
   A finished rider keeps every mark, held back by the delay alone (FR-012). With a rider who passed points 1, 2
@@ -116,14 +142,20 @@ priorities is today's run.
   delay, point 1 is shown (spec, US6 scenario 3).
 - **Why**: the maintainer's two guards, in their order (2026-12-14): the latest gate first, the delay on the
   gates before it.
+- **Asked of the maintainer**: in that order the gate before the latest appears the moment the rider crosses the
+  next one -- point 2, passed forty minutes ago with a delay of thirty, appears when he crosses point 3 -- so an
+  observer learns that he has just crossed a gate: US6 scenario 3 and SC-005 cannot both hold. The other order --
+  the delay first, then the latest of what it leaves -- never tells of a recent crossing, but shows this rider
+  nothing until point 2 is older than the delay. The plan follows US6 scenario 3 until they answer.
 
 ## R9. FTP
 
-- **Decision**: where a stream is downloaded from FTP and the server has `X.sources/`, its device files are
-  handled by the stream's action as the stream's file is -- "Download" replaces each local device file with the
-  server's, "Merge" adds the server's lines to the local device file of the same sub-folder, "Merge+Remove" also
-  deletes the server's device files once the local ones are written -- and the stream's file, written as today,
-  has its checksum recorded (R4, rule 2).
+- **Decision**: where a stream is downloaded from FTP and the server has `X.sources/`, each of its sub-folders is
+  handled by the stream's action as the stream's file is -- "Download" replaces the local sub-folder of that name
+  with the server's, "Merge" adds the server's lines to the local device file of the same sub-folder and replaces
+  its sidecar with the server's (a sidecar is never merged line by line), "Merge+Remove" also deletes the server's
+  device files once the local ones are written. Sub-folders whose names begin with `site-` are the fetch's and are
+  left alone. The stream's file is written as today, and R4 reads the two together.
 - **Why**: FR-014: priorities with FTP as with the site. Today no timing program uploads to FTP; a server's
   folder is put there by other means.
 
@@ -136,7 +168,9 @@ priorities is today's run.
 
 ## R11. Where the sources disagree (FR-008)
 
-- **Decision**: besides the WARNING of each mark set aside (R2), the log lists the riders one source marked at a
-  point where another source was timing that point and did not -- a source times a point from its first to its
-  last mark there in the run, so a backup switched on late lists nothing from before it began. One WARNING a
-  rider and point, naming both sources; at most 50 such lines a run, then their count.
+- **Decision**: besides the WARNING of each mark set aside (R2), for each rider, point and pair of sources timing
+  that point -- a source times a point from its first to its last mark there in the run, so a backup switched on
+  late is compared only from when it began --, the marks of each within the other's span are counted; where the
+  counts differ, one WARNING names the rider, the point, both sources and both counts, and, with "Minimal lap
+  time" set, the times of the crossings one source has and the other has no mark within that window of. At most 50
+  such lines a run, then their count.
