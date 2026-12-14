@@ -26,8 +26,8 @@ Facts about the program are from its code on 2026-12-14 (main fe33b3b).
   the same number, as the control-point loop counts it --, whose time stays the more trusted source's: to one mark
   only, so nothing is doubled; a kept mark with a penalty of its own keeps it and the set-aside one is dropped; the
   WARNING says each, and says it when no kept mark takes it. A
-  judge's decision is not a crossing (FR-010's reason), and no time is made up (FR-009). Put to the maintainer to
-  confirm.
+  judge's decision is not a crossing (FR-010's reason), and no time is made up (FR-009). Confirmed by the
+  maintainer (2026-12-14, fourth round).
 - **A group**: a mark and every later mark within "Minimal lap time" of that first mark -- measured from the
   group's first mark, not from mark to mark; the next mark after the window begins the next group (FR-003).
 - **The choice**: of a group, every mark of the smallest priority number present is kept; every mark of a larger
@@ -156,34 +156,29 @@ and a line the referee changed in the file stays so.
 - **Marks in summer wall time** -- the online judge's, which the site writes in the event's zone, and a
   chronometer's with the box ticked -- are held back up to an hour longer in summer, never released early
   (SC-005); they sit an hour from a standard-time chronometer's and do not group (R11 lists them). In a zone with no
-  summer time the two are one. **Asked of the maintainer**: which of the two the timing programs and the site
-  keep in a zone with summer time.
+  summer time the two are one. The maintainer agreed (2026-12-14, fourth round).
 - **A mark with no day** (an older file, a line typed by hand) cannot be placed in time: with a delay on it is held
   back and named in the log (WARNING).
 
 ## R8. "Do not show a rider's latest gate"
 
 - **Decision**: a setting, off by default. A run with it:
-  1. calculates once on every mark (after the priorities, before the delay), its log not kept, to learn who has
-     finished -- by the calculation's own rule with "Disable DNF" left out: all his laps completed by counted
-     crossings, or a `finish` mark after his start (`calculator.py`, `scoring.md`);
-  2. of each rider who has not finished, sets aside his latest gate: the point of his latest crossing (his latest
-     mark but `DSQ`) and every mark of his there that belongs to that crossing -- at a control point every mark of
-     his there since his last crossing of the finish line, the lap the calculation matches it to; at the finish
-     line every mark within "Minimal lap time" of the latest (with it 0, the latest alone: two marks at the line
-     are two laps then, as today); `DSQ` marks stay;
-  3. then applies the delay (R7) to what is left;
+  1. applies the delay (R7) to every mark, after the priorities;
+  2. calculates once on what the delay leaves, its log not kept, to learn who has finished -- by the calculation's
+     own rule with "Disable DNF" left out: all his laps completed by counted crossings, or a `finish` mark after
+     his start (`calculator.py`, `scoring.md`);
+  3. of each rider who has not finished, sets aside his latest gate among those marks: the point of his latest
+     crossing (his latest mark but `DSQ`) and every mark of his there that belongs to that crossing -- at a control
+     point every mark of his there since his last crossing of the finish line, the lap the calculation matches it
+     to; at the finish line every mark within "Minimal lap time" of the latest (with it 0, the latest alone: two
+     marks at the line are two laps then, as today); `DSQ` marks stay;
   4. and calculates again.
-  A finished rider keeps every mark, held back by the delay alone (FR-012). With a rider who passed points 1, 2
-  and 3, point 2 ten minutes ago and a delay of thirty: point 3 is his latest gate, point 2 is held back by the
-  delay, point 1 is shown (spec, US6 scenario 3).
-- **Why**: the maintainer's two guards, in their order (2026-12-14): the latest gate first, the delay on the
-  gates before it.
-- **Asked of the maintainer**: in that order the gate before the latest appears the moment the rider crosses the
-  next one -- point 2, passed forty minutes ago with a delay of thirty, appears when he crosses point 3 -- so an
-  observer learns that he has just crossed a gate: US6 scenario 3 and SC-005 cannot both hold. The other order --
-  the delay first, then the latest of what it leaves -- never tells of a recent crossing, but shows this rider
-  nothing until point 2 is older than the delay. The plan follows US6 scenario 3 until they answer.
+  A finished rider keeps every mark the delay leaves (FR-012). With a rider who passed point 1 an hour ago, point 2
+  forty minutes ago and point 3 ten minutes ago, and a delay of thirty: point 3 is held back by the delay, point 2
+  is the latest of what is left and is set aside, point 1 is shown (spec, US6 scenario 3). No gate appears the
+  moment a rider crosses the next one: what the run shows changes only as the delay releases marks (SC-005).
+- **Why**: the maintainer's order of the two guards (2026-12-14, fourth round): the delay first, then the latest
+  gate.
 
 ## R9. FTP
 

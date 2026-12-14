@@ -58,6 +58,15 @@ Third round, the same day:
 - **The open statistics of gaps for watches** are the remaining way to learn of a gate's passing; they are sent
   under the same delay, which is enough.
 
+Fourth round, the same day (the plan's questions):
+
+- **The delay first, then the latest gate**: with both guards a run keeps the marks older than the delay, and of
+  those leaves out each riding rider's latest gate -- so no gate appears the moment a rider crosses the next one.
+- **Marks are read as standard time**: in a zone with summer time a mark is taken as the computer's standard time;
+  one written in summer wall time is held back up to an hour longer, never released early.
+- **A set-aside mark's decision passes on**: a `finish` or a penalty of a mark set aside for its time passes to the
+  kept mark of its crossing.
+
 ## What the program does today
 
 From `specs/app/site-exchange.md`, `specs/app/scoring.md` and `README.md`:
@@ -185,7 +194,7 @@ number, the point, both times and both sources.
 
 The referee sets a delay, or ticks "do not show a rider's latest gate", or both. With the delay a run uses only
 the marks earlier than now less the delay, both counted in UTC; with the option a rider's latest crossing is
-left out; with both, the latest is left out and the ones before it are used only when older than the delay. The
+left out; with both, only the marks older than the delay are used, and of those the latest is left out. The
 protocols and the live statistics the run publishes follow the same rules.
 
 **Why this priority**: The riders' safety in a race of days through wild places.
@@ -198,8 +207,9 @@ statistics of this run; in a run 25 minutes later it is. With no delay the run i
 1. **Given** a delay, **Then** no mark later than now less the delay is in what the run writes and sends.
 2. **Given** "do not show a rider's latest gate" and a rider who passed points 1, 2 and 3, **Then** the run
    shows him points 1 and 2.
-3. **Given** both, and that rider having passed point 2 ten minutes ago with a delay of thirty, **Then** the run
-   shows him point 1 alone.
+3. **Given** both, and that rider having passed point 1 an hour ago, point 2 forty minutes ago and point 3 ten
+   minutes ago, with a delay of thirty, **Then** the run shows him point 1 alone: point 3 is held back by the delay,
+   and point 2 is the latest of what is left.
 4. **Given** neither, **Then** the run is today's.
 5. **Given** the delay and a computer whose zone changes its offset in the middle of a race -- summer time
    ending --, **Then** the delay is the same before and after.
@@ -244,7 +254,8 @@ statistics of this run; in a run 25 minutes later it is. With no delay the run i
 - **FR-011**: A delay MUST be a setting, none by default; with it a run MUST use only the marks whose own
   moment is earlier than now less the delay, the marks' moments and this program's clock both taken in UTC.
 - **FR-012**: "Do not show a rider's latest gate" MUST be a setting, off by default; with it a run MUST leave
-  out the latest crossing of each rider who has not finished; with the delay as well, both rules hold. Once a
+  out the latest crossing of each rider who has not finished; with the delay as well, the delay comes first and
+  the latest crossing is the latest of what it leaves. Once a
   rider has finished, everything of his up to the finish is used, held back by the delay alone.
 - **FR-013**: The live statistics MUST be made from what FR-011 and FR-012 leave.
 - **FR-014**: The priorities MUST work with local files and FTP as with the site: a timing program's priority
