@@ -59,7 +59,8 @@ jobs:
           enable-cache: true
           python-version: "3.14"
       - name: Install Qt system dependencies
-        run: sudo apt-get install -y libegl1 libgl1
+        # the index first: the runner image's own goes stale, and a package it names is then gone from the mirror
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
       - name: Install dependencies
         run: uv sync
       - name: Run tests
