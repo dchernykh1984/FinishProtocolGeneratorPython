@@ -54,8 +54,8 @@ II and III); the line formats `number#time#action#` and `group#time#` do not cha
 | II. The input files are shared contracts | No line format changes; a source's device and priority travel in a sidecar file beside its lines. |
 | III. Old files stay readable | The joined stream file is still written for an older version; the two new settings are appended as the last tags of `fpg_info.txt`. |
 | IV. One calculation for every view | Priorities and guards are resolved before the calculation; `protocol_rows.py` stays the one place a cell is worked out, with one more flag. |
-| V. Report, do not guess | Every mark set aside, every disagreement and every stream whose priorities could not be applied is written to the log; nothing is filled in. |
-| VI. A failure is reported, not fatal | An unreadable sidecar or device file is a log line and that source is left out; the run goes on. |
+| V. Report, do not guess | Every mark set aside, every disagreement, and every run of Number of Tries or Eliminator Finals whose priorities were not applied is written to the log; nothing is filled in. |
+| VI. A failure is reported, not fatal | An unreadable sidecar or device file is a log line and that sub-folder is not read: its lines in `X.txt` are read as lines of no device (R4); the run goes on. |
 | VII. Behaviour is proven by tests | Each slice names its tests; the golden protocols prove that a run without priorities or guards is byte for byte today's. |
 | VIII. Plain, attributable history | One-line commits, a pull request a slice, no AI credit. |
 
