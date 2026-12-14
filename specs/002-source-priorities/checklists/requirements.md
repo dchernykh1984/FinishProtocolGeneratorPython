@@ -1,4 +1,4 @@
-# Specification Quality Checklist: Timing sources with priorities, and marks that came from a track
+# Specification Quality Checklist: Timing sources with priorities, marks that came from a track, and a delay
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-12-14
@@ -32,7 +32,6 @@
 ## Notes
 
 - Three markers remain, each with the default assumed until the maintainer answers: the same-crossing window
-  (FR-004), whether a track's mark completes a result by itself (FR-006), how a track's time is marked in a
-  protocol (FR-012).
+  (FR-003), what the delay is counted from (FR-011), whether priorities work with local files too (FR-012).
 - The feature depends on cycling-site's `specs/447-online-judge/`: the site lists each device's priority with
-  its marks, and writes the online judge's crossings as a device.
+  its marks, and writes the online judge's crossings and its groups' starts as a device.
