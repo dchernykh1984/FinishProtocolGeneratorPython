@@ -2,23 +2,26 @@
 
 from __future__ import annotations
 
+import re
 import sys
 import time
 from pathlib import Path
 
 from PySide6.QtWidgets import QApplication
 
-from app.config import RaceConfig
+from app.config import RACE_TYPE_ELIMINATOR_FINALS, RaceConfig
 from app.main_window import _GenerateWorker
 from app.models import (
     FinishCompetitorElement,
     FinishProtocolElement,
+    GroupStartElement,
     StartProtocolElement,
 )
 from app.sources import (
     Crossings,
     apply_cuts,
     hold_back,
+    hold_back_heats,
     latest_gate_cuts,
     reasons_without_points,
     standard_utc,
@@ -144,3 +147,80 @@ def test_a_run_hides_a_riding_riders_latest_gate(tmp_path):
     assert "00:30:00.0" in html
     assert "01:00:00.0" not in html
     assert any("latest gate of 1 rider(s)" in line for line in log)
+
+
+def test_a_heats_start_is_held_back_with_its_marks():
+    now_local = DAY + 4 * 3600.0
+    marks = [_mark("7", now_local - 3590.0), _mark("8", now_local - 590.0)]
+    starts = [
+        GroupStartElement("Men - 1/2 final 1", now_local - 3600.0),
+        GroupStartElement("Men - 1/2 final 2", now_local - 600.0),
+        GroupStartElement("Men - Final", 36000.0),
+    ]
+    kept, started, log = hold_back_heats(marks, starts, 30, standard_utc(now_local))
+    assert [m.competitor_id for m in kept] == ["7"]
+    assert [s.group_id for s in started] == ["Men - 1/2 final 1"]
+    assert (
+        "INFO: 1 heat start(s) of the last 30 minute(s) held back by the delay" in log
+    )
+    assert any("heat Men - Final: a start with no day" in line for line in log)
+
+
+def _clock(seconds: float) -> str:
+    t = int(seconds)
+    return f"{t // 86400} {t % 86400 // 3600:02d}:{t % 3600 // 60:02d}:{t % 60:02d}.000"
+
+
+def _heat(page: str, title: str, end: str) -> str:
+    text = re.sub(r"<[^>]+>", " ", page)
+    return text[text.index(title) : text.index(end)]
+
+
+def test_a_heat_ridden_within_the_delay_reads_as_not_ridden_yet(tmp_path):
+    # Standard local time now, as the chronometer writes it (R7).
+    now = time.time() - time.timezone
+    semi1, semi2 = now - 7200.0, now - 600.0
+    _write(
+        tmp_path / "start.txt",
+        *(f"{100 + p}#Rider {p}#Men#1#1#1990#Team#City##{p}#" for p in range(1, 9)),
+    )
+    _write(tmp_path / "ladders.txt", "Men#4#2#")
+    _write(
+        tmp_path / "groups.txt",
+        f"Men - 1/2 final 1#{_clock(semi1)}#",
+        f"Men - 1/2 final 2#{_clock(semi2)}#",
+    )
+    _write(
+        tmp_path / "results.txt",
+        *(f"{b}#{_clock(semi1 + i)}#finish#" for i, b in enumerate(SEMI1, 1)),
+        *(f"{b}#{_clock(semi2 + i)}#finish#" for i, b in enumerate(SEMI2, 1)),
+    )
+    cfg = RaceConfig()
+    cfg.race_type = RACE_TYPE_ELIMINATOR_FINALS
+    cfg.start_protocol_file = str(tmp_path / "start.txt")
+    cfg.eliminator_ladder_file = str(tmp_path / "ladders.txt")
+    cfg.group_time_file = str(tmp_path / "groups.txt")
+    cfg.finish_time_file = str(tmp_path / "results.txt")
+    cfg.group_protocol_file = str(tmp_path / "grp.html")
+    cfg.use_interface_logger = cfg.use_file_logger = False
+    cfg.publish_delay_minutes = 30
+    cfg.hide_latest_gate = True
+    log: list[str] = []
+    worker = _GenerateWorker(cfg)
+    worker.log_message.connect(log.append)
+    worker.run()
+    page = (tmp_path / "grp.html").read_text(encoding="utf-8")
+    assert "00:00:01.0" in _heat(page, "1/2 final 1", "Final")
+    second = _heat(page, "1/2 final 2", "Small final")
+    assert "00:00:0" not in second and "DNF" not in second
+    assert (
+        "INFO: 1 heat start(s) of the last 30 minute(s) held back by the delay" in log
+    )
+    assert any("Eliminator Finals do not hide" in line for line in log)
+    # The chronometer's heat list is the ladders' names: the delay changes none.
+    heats = (tmp_path / "heats.txt").read_text(encoding="utf-8").splitlines()
+    assert "Men - 1/2 final 2" in heats and "Men - Final" in heats
+
+
+SEMI1 = ["101", "105", "104", "108"]
+SEMI2 = ["102", "106", "103", "107"]

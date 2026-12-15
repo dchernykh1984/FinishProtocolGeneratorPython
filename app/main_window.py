@@ -100,7 +100,11 @@ from app.http_io import (
 from app.http_io import delete_protocol as http_delete_protocol
 from app.http_io import upload_protocol as http_upload_protocol
 from app.live_stats import build_live_stats
-from app.models import FinishProtocolElement, GroupStartElement
+from app.models import (
+    FinishCompetitorElement,
+    FinishProtocolElement,
+    GroupStartElement,
+)
 from app.paths import app_path
 from app.protocol_document import build_absolute_document, build_group_document
 from app.sources import (
@@ -115,6 +119,7 @@ from app.sources import (
     disagreements,
     group_starts,
     hold_back,
+    hold_back_heats,
     latest_gate_cuts,
     mark_track_times,
     read_stream,
@@ -711,6 +716,31 @@ class _GenerateWorker(QThread):
             return
         self.log_message.emit(f"  heat names for the chronometer: {path}")
 
+    @staticmethod
+    def _heats_guards(
+        cfg: RaceConfig,
+        marks: list[FinishCompetitorElement],
+        group_list: list[GroupStartElement],
+        log: list[str],
+    ) -> tuple[list[FinishCompetitorElement], list[GroupStartElement]]:
+        """The delay (R7) and "do not show a rider's latest gate" (R8) for the heats.
+
+        One build of the brackets is enough: the heat list for the chronometer holds
+        the ladders' heat names alone, which no mark changes.
+        """
+        if cfg.hide_latest_gate:
+            log.append(
+                "WARNING: Eliminator Finals do not hide a rider's latest gate: their "
+                "crossings are heats, not gates on a course"
+            )
+        if cfg.publish_delay_minutes <= 0:
+            return marks, group_list
+        marks, group_list, held = hold_back_heats(
+            marks, group_list, cfg.publish_delay_minutes, time.time()
+        )
+        log.extend(held)
+        return marks, group_list
+
     def _emit_upload_result(
         self, upload_failed: bool, upload_errors: list[str]
     ) -> None:
@@ -799,6 +829,7 @@ class _GenerateWorker(QThread):
             # is not a crossing either, so for a ladder it means nothing at all.
             marks = [mark for mark in marks if not mark.is_dsq]
         self.log_message.emit(f"  {len(marks)} finish mark(s) loaded")
+        marks, group_list = self._heats_guards(cfg, marks, group_list, log)
 
         report_double_marks(marks, cfg.minimal_time_for_lap, log)
         brackets = build_brackets(
