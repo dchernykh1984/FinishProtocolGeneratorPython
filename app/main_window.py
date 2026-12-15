@@ -42,6 +42,7 @@ from app.config import (
     HTTP_ACTIONS,
     LAST_SECTION,
     LEGACY_RACE_TYPE_QUALIFICATION,
+    MAX_DELAY_MINUTES,
     PROTOCOL_FORMAT_DATA,
     PROTOCOL_FORMAT_HTML,
     PROTOCOL_FORMATS,
@@ -52,6 +53,7 @@ from app.config import (
     TIMING_SOURCES,
     HtmlStyles,
     RaceConfig,
+    delay_minutes,
     migrate_http_actions,
     normalize_http_action,
     normalize_protocol_format,
@@ -1894,6 +1896,8 @@ class MainWindow(QMainWindow):
         pack_row.addWidget(pack_gap, 3)
         ly.addLayout(pack_row)
 
+        self._add_guards(ly)
+
         ly.addLayout(_http_row("Stage label (optional):", "http_stage_label"))
 
         section_row = QHBoxLayout()
@@ -1951,6 +1955,31 @@ class MainWindow(QMainWindow):
 
         ly.addStretch()
         return w
+
+    def _add_guards(self, ly: QVBoxLayout) -> None:
+        """The delay and the latest gate, beside the live statistics (R10)."""
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Publish only marks older than (minutes):"), 1)
+        delay = QSpinBox()
+        delay.setObjectName("publish_delay_minutes")
+        delay.setRange(0, MAX_DELAY_MINUTES)
+        delay.setValue(self._cfg.publish_delay_minutes)
+        delay.valueChanged.connect(
+            lambda v: setattr(self._cfg, "publish_delay_minutes", v)
+        )
+        row.addWidget(delay, 3)
+        ly.addLayout(row)
+        hide = QCheckBox("Do not show a rider's latest gate")
+        hide.setObjectName("hide_latest_gate")
+        hide.setChecked(self._cfg.hide_latest_gate)
+        hide.toggled.connect(lambda v: setattr(self._cfg, "hide_latest_gate", v))
+        ly.addWidget(hide)
+        note = QLabel(
+            "Both hold back the protocols and the live statistics alike; make the "
+            "final results with neither."
+        )
+        note.setWordWrap(True)
+        ly.addWidget(note)
 
     def _make_logger_tab(self) -> QWidget:
         w = QWidget()
@@ -2395,6 +2424,8 @@ class MainWindow(QMainWindow):
         lines += ["QualificationPlaceLabel", cfg.qualification_place_label]
         lines += ["DisableDNS", "1" if cfg.disable_dns else "0"]
         lines += ["MergeByID", "1" if cfg.merge_by_id else "0"]
+        lines += ["PublishDelayMinutes", str(cfg.publish_delay_minutes)]
+        lines += ["HideLatestGate", "1" if cfg.hide_latest_gate else "0"]
 
         try:
             with app_path(path).open("w", encoding="utf-8") as f:
@@ -2434,6 +2465,9 @@ class MainWindow(QMainWindow):
         # Off unless the file says on: no format before the tag knew it.
         cfg.disable_dns = False
         cfg.merge_by_id = False
+        # A file before the guards never keeps the last race's delay (R10).
+        cfg.publish_delay_minutes = 0
+        cfg.hide_latest_gate = False
         cfg.attempt_rules_json = "[]"
         # A file saved before sections publishes into the event's own section, never
         # into the one the previous race was set to.
@@ -2611,6 +2645,8 @@ class MainWindow(QMainWindow):
             cfg.disable_dsq = _bool("DisableDSQ", cfg.disable_dsq)
             cfg.disable_dns = _bool("DisableDNS", cfg.disable_dns)
             cfg.merge_by_id = _bool("MergeByID", cfg.merge_by_id)
+            cfg.publish_delay_minutes = delay_minutes(_str("PublishDelayMinutes", "0"))
+            cfg.hide_latest_gate = _bool("HideLatestGate", cfg.hide_latest_gate)
             cfg.lap_name = _str("LapName", cfg.lap_name)
             cfg.lap_additional_info = _str("LapAdditionalInfo", cfg.lap_additional_info)
             cfg.bottom_text = _str("BottomText", cfg.bottom_text)
@@ -2930,6 +2966,10 @@ class MainWindow(QMainWindow):
             )
             cfg.disable_dns = d.get("disable_dns", "0") == "1"
             cfg.merge_by_id = d.get("merge_by_id", "0") == "1"
+            cfg.publish_delay_minutes = delay_minutes(
+                d.get("publish_delay_minutes", "0")
+            )
+            cfg.hide_latest_gate = d.get("hide_latest_gate", "0") == "1"
         if not 0 <= cfg.pack_gap_seconds <= 2147483647:
             cfg.pack_gap_seconds = 10
         if not FIRST_SECTION <= cfg.http_section <= LAST_SECTION:

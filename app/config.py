@@ -110,6 +110,18 @@ def migrate_http_actions(groups_on: bool, absolute_on: bool) -> tuple[str, str]:
     )
 
 
+#: The longest delay the settings take: a week, longer than any race of days.
+MAX_DELAY_MINUTES = 7 * 24 * 60
+
+
+def delay_minutes(text: str) -> int:
+    """A delay setting as read from a file: a whole number of minutes, else none."""
+    text = text.strip()
+    if not (text.isascii() and text.isdecimal()):
+        return 0
+    return min(int(text), MAX_DELAY_MINUTES)
+
+
 @dataclass
 class HtmlStyles:
     table_style: str = ""
@@ -258,6 +270,10 @@ class RaceConfig:
     #: Everyone counts as started: nobody is DNS, not for the start check nor for a
     #: start never seen (specs/001-start-check-dns).
     disable_dns: bool = False
+    #: Only marks earlier than now less this many minutes are used (R7); 0 for none.
+    publish_delay_minutes: int = 0
+    #: Do not show a riding rider's latest gate (R8).
+    hide_latest_gate: bool = False
     disable_dsq: bool = False
 
     use_interface_logger: bool = True

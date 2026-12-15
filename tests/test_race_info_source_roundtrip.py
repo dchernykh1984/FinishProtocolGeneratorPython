@@ -11,7 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication, QCheckBox
+from PySide6.QtWidgets import QApplication, QCheckBox, QSpinBox
 
 from app.config import (
     START_LIST_SOURCE_LOCAL,
@@ -102,13 +102,14 @@ def test_merge_by_id_survives_a_save_and_a_restart() -> None:
             path = Path(td) / "fpg_info.txt"
             win._save_race_info_to_path(str(path))
             lines = path.read_text(encoding="utf-8").splitlines()
-            assert lines[-2:] == ["MergeByID", "1"]
+            cut = lines.index("MergeByID")
+            assert lines[cut : cut + 2] == ["MergeByID", "1"]
             box.setChecked(False)
             win._load_race_info_from_path(str(path))
             assert win._cfg.merge_by_id is True
             assert box.isChecked()
             # A file written before the tag existed loads with it off.
-            path.write_text("\n".join(lines[:-2]) + "\n", encoding="utf-8")
+            path.write_text("\n".join(lines[:cut]) + "\n", encoding="utf-8")
             win._load_race_info_from_path(str(path))
             assert win._cfg.merge_by_id is False
             assert not box.isChecked()
@@ -159,5 +160,38 @@ def test_a_byte_order_mark_does_not_hide_the_key_value_format() -> None:
             path.write_text("# FPG Race Info\nDisableDNS=1\n", encoding="utf-8-sig")
             win._load_race_info_from_path(str(path))
         assert win._cfg.disable_dns is True
+    finally:
+        win.deleteLater()
+
+
+def test_the_guards_survive_a_save_and_an_older_file_resets_them() -> None:
+    # specs/002-source-priorities, R10: appended after MergeByID, reset before a load.
+    win = MainWindow()
+    try:
+        win._cfg.publish_delay_minutes = 30
+        win._cfg.hide_latest_gate = True
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "fpg_info.txt"
+            win._save_race_info_to_path(str(path))
+            lines = path.read_text(encoding="utf-8").splitlines()
+            assert lines[-4:] == ["PublishDelayMinutes", "30", "HideLatestGate", "1"]
+            win._cfg.publish_delay_minutes = 0
+            win._cfg.hide_latest_gate = False
+            win._load_race_info_from_path(str(path))
+            assert win._cfg.publish_delay_minutes == 30
+            assert win._cfg.hide_latest_gate is True
+            spin = win.findChild(QSpinBox, "publish_delay_minutes")
+            assert spin is not None and spin.value() == 30
+            path.write_text("\n".join(lines[:-4]) + "\n", encoding="utf-8")
+            win._load_race_info_from_path(str(path))
+            assert win._cfg.publish_delay_minutes == 0
+            assert win._cfg.hide_latest_gate is False
+            path.write_text(
+                "# FPG Race Info\nPublishDelayMinutes=x\nHideLatestGate=1\n",
+                encoding="utf-8",
+            )
+            win._load_race_info_from_path(str(path))
+            assert win._cfg.publish_delay_minutes == 0
+            assert win._cfg.hide_latest_gate is True
     finally:
         win.deleteLater()
