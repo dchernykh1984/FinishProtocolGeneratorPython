@@ -716,11 +716,15 @@ def write_lines(path: Path, lines: list[str]) -> None:
     temporary.replace(path)
 
 
+#: ``#`` and every character ``str.splitlines`` breaks a sidecar's line at.
+_NOT_IN_ID = re.compile(r"[#\n\r\v\f\x1c-\x1e\x85\u2028\u2029]")
+
+
 def sidecar_lines(
     device_id: str, priority: int, stream: str, point: int | None
 ) -> list[str]:
     """A sidecar's content; ``#`` and line breaks are dropped from the id (contract)."""
-    clean = re.sub(r"[#\r\n]", "", device_id)[:_MAX_DEVICE_ID]
+    clean = _NOT_IN_ID.sub("", device_id)[:_MAX_DEVICE_ID]
     lines = [f"device_id={clean}", f"priority={priority}", f"stream={stream}"]
     if point is not None:
         lines.append(f"point={point}")
@@ -1060,19 +1064,22 @@ def hold_back_heats(
 
 @dataclass(frozen=True)
 class Cut:
-    """A stretch of a rider's marks a run leaves out (R8): at one point, or every."""
+    """A rider's marks a run leaves out (R8): at one point, or every, after a moment.
+
+    It runs to the end: a rider still riding has no kept mark after his latest, so
+    what follows it there is a mark the priorities set aside, hidden with it.
+    """
 
     rider: str
     point: int | None
     after: float
-    until: float
 
     def takes(self, rider: str, point: int, mark: FinishCompetitorElement) -> bool:
         return (
             rider == self.rider
             and (self.point is None or point == self.point)
             and not mark.is_dsq
-            and self.after < mark.seconds <= self.until
+            and self.after < mark.seconds
         )
 
 
@@ -1100,10 +1107,10 @@ def _latest_cut(
     if point == 0:
         # Every mark within "Minimal lap time" of the latest; with none, it alone.
         after = latest - window if window > 0 else math.nextafter(latest, -math.inf)
-        return Cut(fp.competitor_id, 0, after, latest)
+        return Cut(fp.competitor_id, 0, after)
     # At a control point, every mark of his there since his last finish crossing.
     before = [t for t, p in moments if p == 0 and t < latest]
-    return Cut(fp.competitor_id, point, max(before, default=-math.inf), latest)
+    return Cut(fp.competitor_id, point, max(before, default=-math.inf))
 
 
 def latest_gate_cuts(
@@ -1122,7 +1129,7 @@ def latest_gate_cuts(
     hidden: set[str] = set()
     for fp in first:
         if fp.finished and fp.finish_moment < INF:
-            cuts.append(Cut(fp.competitor_id, None, fp.finish_moment, math.inf))
+            cuts.append(Cut(fp.competitor_id, None, fp.finish_moment))
         elif not fp.finished:
             cut = _latest_cut(fp, streams, window)
             if cut is not None:

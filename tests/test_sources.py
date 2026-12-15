@@ -529,3 +529,15 @@ def test_a_dsq_times_nothing():
         FinishCompetitorElement("7", 900.0, "DSQ", source=JUDGE),
     ]
     assert disagreements([Crossings("finish", marks)], [], 30.0) == []
+
+
+def test_a_device_id_loses_every_line_break_a_sidecar_reader_knows(tmp_path):
+    from app.sources import sidecar_lines, write_lines
+
+    breaks = "".join(
+        chr(c) for c in range(0x3000) if len(f"a{chr(c)}b".splitlines()) == 2
+    )
+    path = tmp_path / "x.source.txt"
+    write_lines(path, sidecar_lines(f"chip{breaks}#a", 20, "crossings", 0))
+    side = read_sidecar(path)
+    assert (side.device_id, side.priority) == ("chipa", 20)
