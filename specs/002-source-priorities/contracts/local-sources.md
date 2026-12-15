@@ -51,9 +51,9 @@ results.sources/
 - A device is a sub-folder holding a sidecar and its data file. The data file of a sidecar `<S>.source.txt` is
   `<S>.txt` (its ending in any case), else `<S>`, else, for `<S>` ending with a dot, `<S>` without it -- the inverse
   of the name above. Any other file in it is ignored (a chronometer's chip reads, its backups). A sub-folder with
-  one data file and no sidecar is that device at the default priority (a WARNING); one that cannot be read -- two
-  pairs, a sidecar or a file that cannot be read -- is an ERROR, and that stream is read with the devices
-  that could be read, with no priorities (the plan's research R4, rule 4).
+  one data file and no sidecar is that device at the default priority (a WARNING), and one with two such files
+  cannot be read; one that cannot be read -- two pairs, a sidecar or a file that cannot be read -- is an ERROR, and
+  that stream is read with the devices that could be read, with no priorities (the plan's research R4, rule 4).
 - A device whose sidecar names another stream than the folder's is an ERROR in the log and is not read; one whose
   sidecar names another point is read as the folder's point, with a WARNING naming both -- the referee's placing it
   there is the newer word.
