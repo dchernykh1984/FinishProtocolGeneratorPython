@@ -198,12 +198,42 @@ class StartProtocolElement:
         )
 
 
+#: A source that names no priority -- a site before the field, a sidecar without the
+#: key, the stream file's own lines -- has this one (specs/002-source-priorities).
+DEFAULT_PRIORITY = 50
+#: The site's own device: the crossings it counts from riders' tracks.
+ONLINE_JUDGE = "online-judge"
+
+
+@dataclass(frozen=True)
+class Source:
+    """The timing device a mark or a group start came from, and its priority.
+
+    A smaller priority is the more trusted. ``origin`` is ``site`` for a fetch's
+    sub-folder, ``ftp`` for an FTP action's, ``folder`` for the referee's own and
+    ``file`` for the lines of a stream's file no device holds.
+    """
+
+    device_id: str
+    priority: int = DEFAULT_PRIORITY
+    origin: str = "file"
+
+    @property
+    def online_judge(self) -> bool:
+        return self.device_id == ONLINE_JUDGE
+
+    def label(self) -> str:
+        return f"{self.device_id} (priority {self.priority})"
+
+
 @dataclass
 class FinishCompetitorElement:
     competitor_id: str
     seconds: float
     action: str
     penalty: float = 0.0
+    #: Who made the mark; None where the stream has no devices (read as today).
+    source: Source | None = field(default=None, compare=False, repr=False)
 
     @classmethod
     def from_line(cls, line: str, sep: str = "#") -> FinishCompetitorElement:
@@ -241,6 +271,7 @@ class GroupStartElement:
     group_id: str
     seconds: float
     place: int = 1
+    source: Source | None = field(default=None, compare=False, repr=False)
 
     @classmethod
     def from_line(cls, line: str, sep: str = "#") -> GroupStartElement:
