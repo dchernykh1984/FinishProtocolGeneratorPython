@@ -26,7 +26,11 @@ passes to the earliest kept mark, a penalty to the earliest kept mark of its num
 one has its own (each said). Of a group's starts from different priorities the smallest number's
 are kept, the others a WARNING. With "Minimal lap time" empty, sources of one priority, or a
 stream whose devices could not all be read, nothing is set aside: today's run and checks. The
-WARNINGs come as one block. Number of Tries and Eliminator Finals read the file alone, say once
+WARNINGs come as one block. Then, as one more block on every mark read: for each rider, point and
+pair of devices timing it (each from its first to its last mark there), every crossing of one
+with no mark of the other within "Minimal lap time" -- with it empty, counts that differ -- and
+every line a device adds that the stream's file lacks ("the file has no mark of ..."); the file's
+own lines are compared with no device. Number of Tries and Eliminator Finals read the file alone, say once
 which devices' added lines they leave out, and say once that the priorities are not applied where
 the sources differ.
 

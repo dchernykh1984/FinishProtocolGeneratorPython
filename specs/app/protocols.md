@@ -68,6 +68,21 @@ protocol is in [eliminator-finals.md](eliminator-finals.md).
   has, or with "Hide empty lap columns" as the most laps anyone has ridden.
 - Eliminator Finals writes none.
 
+## Times taken from a track
+
+A crossing of the site's online judge (the device `online-judge`, counted from riders' tracks)
+at a point another source timed in the run -- a device, or the stream file's own lines, on every
+mark read, those the priorities set aside too -- is a track's time (specs/002-source-priorities).
+Each time made from it is followed by ` *`: a lap's time and its running total (each on its own),
+a split, the result, Custom Start's start; a time of two crossings when either is, and every time
+from a group's start taken from the judge where another source gave starts. Under the tables the
+line "* the time is taken from the rider's track" (Russian or Kazakh with the protocol language
+`ru` or `kk`). An event every crossing mark of which is the judge's shows no sign and the line
+"The times are taken from the riders' tracks". Each marked crossing is an INFO line of the log.
+In the site document the cell's text stays a plain time and the sign is the first line of its
+sub -- `* lap`, `* total` or both for a lap cell, `*` otherwise -- and the line is a plain line
+of the footer. Number of Tries and Eliminator Finals mark nothing.
+
 ## The site document
 
 - When protocols are sent to the site as "HTML + Data" or "Data", each one is also built as a
