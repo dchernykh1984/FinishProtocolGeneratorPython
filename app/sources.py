@@ -1,0 +1,637 @@
+"""Timing sources: who made each line of a stream, and which marks a run keeps.
+
+specs/002-source-priorities: research R2-R4, contracts/local-sources.md. A stream's
+file stays its list; a folder beside it says which device made each line and adds
+what the file lacks. Of marks of one crossing from sources of different priorities
+the smallest number's are kept. A stream with no folder and no sidecar is read as
+before, its marks with no source, and nothing here changes its run.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from collections import Counter
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+
+from app.models import (
+    DEFAULT_PRIORITY,
+    FinishCompetitorElement,
+    GroupStartElement,
+    Source,
+    StartProtocolElement,
+)
+from app.paths import app_path
+from app.protocol_rows import format_time
+
+STREAM_CROSSINGS = "crossings"
+STREAM_GROUPS = "groups"
+
+ORIGIN_SITE = "site"
+ORIGIN_FTP = "ftp"
+ORIGIN_FOLDER = "folder"
+#: The lines of a stream's file no device holds: no device, compared with none.
+ORIGIN_FILE = "file"
+
+SITE_PREFIX = "site-"
+FTP_PREFIX = "ftp-"
+#: The names a fetch or an FTP action gives a device's pair in its sub-folder.
+DATA_NAME = "lines.txt"
+SIDECAR_NAME = "lines.source.txt"
+
+_SIDECAR_ENDING = ".source.txt"
+_MAX_DEVICE_ID = 64
+_SAFE = re.compile(r"[^A-Za-z0-9._-]")
+_SAFE_LENGTH = 40
+_HASH_DIGITS = 8
+
+
+def _side_name(name: str, kind: str, ending: str) -> str:
+    """``side_file``'s rule: ``results.txt`` -> ``results.<kind>.<ending>``.
+
+    Only a ``.txt`` ending is dropped; a name with no ending keeps an empty one, so
+    ``finish`` and ``finish.txt`` stay apart (WindowsChronometerPython device_files).
+    """
+    if name.lower().endswith(".txt"):
+        base = name[:-4]
+    elif not Path(name).suffix:
+        base = name + "."
+    else:
+        base = name
+    return f"{base}.{kind}" + (f".{ending}" if ending else "")
+
+
+def sidecar_path(path: Path) -> Path:
+    """The sidecar beside a file of lines: ``results.txt`` -> ``results.source.txt``."""
+    return path.with_name(_side_name(path.name, "source", "txt"))
+
+
+def sources_dir(path: Path) -> Path:
+    """The folder of devices beside a stream's file: ``results.sources``."""
+    return path.with_name(_side_name(path.name, "sources", ""))
+
+
+def safe_name(prefix: str, name: str) -> str:
+    """A sub-folder's name for a device id or a server's name (R5, R9).
+
+    Characters but letters, digits, ``.``, ``_`` and ``-`` become ``_``, cut to 40,
+    then ``-`` and the first 8 hex digits of the SHA-256 of the whole name: no name
+    reaches outside the folder or meets another on a disk blind to capitals.
+    """
+    digest = hashlib.sha256(name.encode("utf-8")).hexdigest()[:_HASH_DIGITS]
+    return f"{prefix}{_SAFE.sub('_', name)[:_SAFE_LENGTH]}-{digest}"
+
+
+def is_fetch_name(prefix: str, name: str) -> bool:
+    """Whether a sub-folder's name is of the fetch's (or FTP action's) own pattern."""
+    pattern = rf"{re.escape(prefix)}[A-Za-z0-9._-]{{0,{_SAFE_LENGTH}}}-[0-9a-f]{{8}}"
+    return re.fullmatch(pattern, name) is not None
+
+
+def data_file_of(sidecar: Path, names: list[str]) -> str | None:
+    """The data file a sidecar ``<S>.source.txt`` describes, among ``names``.
+
+    ``<S>.txt`` (its ending in any case), else ``<S>``, else, for ``<S>`` ending
+    with a dot, ``<S>`` without it -- the inverse of :func:`sidecar_path`.
+    """
+    stem = sidecar.name[: -len(_SIDECAR_ENDING)]
+    for name in names:
+        if len(name) == len(stem) + 4 and name.startswith(stem + "."):
+            if name[len(stem) + 1 :].lower() == "txt":
+                return name
+    if stem in names:
+        return stem
+    if stem.endswith(".") and stem[:-1] in names:
+        return stem[:-1]
+    return None
+
+
+class SourceError(ValueError):
+    """A sidecar or a device's sub-folder that cannot be read (R4 rule 4)."""
+
+
+@dataclass(frozen=True)
+class Sidecar:
+    device_id: str
+    priority: int
+    stream: str
+    point: int | None
+
+
+def _whole(value: str, low: int, high: int | None, key: str) -> int:
+    if not (value.isascii() and value.isdecimal()):
+        raise SourceError(f"{key}={value!r} is not a whole number")
+    number = int(value)
+    if number < low or (high is not None and number > high):
+        bound = f"{low}-{high}" if high is not None else f"{low} or more"
+        raise SourceError(f"{key}={value} is not {bound}")
+    return number
+
+
+def _sidecar_values(path: Path) -> dict[str, str]:
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise SourceError(f"{path.name}: {exc}") from exc
+    values: dict[str, str] = {}
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        key, sep, value = line.partition("=")
+        if not sep:
+            raise SourceError(f"{path.name}: {line!r} is not key=value")
+        values[key.strip()] = value.strip()
+    return values
+
+
+def read_sidecar(path: Path) -> Sidecar:
+    """A sidecar's device, priority, stream and point (contracts/local-sources.md).
+
+    A key not known is ignored; a value that cannot be read makes the whole sidecar
+    one that cannot be read, so a typo never raises a device above the others.
+    """
+    values = _sidecar_values(path)
+    device_id = values.get("device_id", "")
+    if len(device_id) > _MAX_DEVICE_ID or "#" in device_id:
+        raise SourceError(f"{path.name}: device_id is not up to 64 characters, no #")
+    priority = DEFAULT_PRIORITY
+    if "priority" in values:
+        priority = _whole(values["priority"], 1, 99, "priority")
+    stream = values.get("stream", "")
+    if stream not in ("", STREAM_CROSSINGS, STREAM_GROUPS):
+        raise SourceError(f"{path.name}: stream={stream!r} is not known")
+    point = None
+    if values.get("point", ""):
+        point = _whole(values["point"], 0, None, "point")
+    return Sidecar(device_id, priority, stream, point)
+
+
+def read_lines(path: Path) -> list[str]:
+    """A file's non-empty lines, decoded as the program reads every stream."""
+    for encoding in ("utf-8-sig", "cp1251", "latin-1"):
+        try:
+            text = path.read_text(encoding=encoding)
+        except UnicodeDecodeError:
+            continue
+        return [line for line in text.splitlines() if line.strip()]
+    return []
+
+
+def _origin(folder_name: str) -> str:
+    if folder_name.startswith(SITE_PREFIX):
+        return ORIGIN_SITE
+    if folder_name.startswith(FTP_PREFIX):
+        return ORIGIN_FTP
+    return ORIGIN_FOLDER
+
+
+@dataclass
+class Device:
+    """One device of a stream's folder: its sub-folder, its source and its lines."""
+
+    folder: str
+    source: Source
+    lines: list[str]
+
+
+def _lone_data_file(names: list[str]) -> str | None:
+    """A sub-folder's one data file when it has no sidecar (R4 rule 4).
+
+    The ``.txt`` file every other file there is a side file of; none when it holds
+    no ``.txt`` file; :class:`SourceError` when two could be it.
+    """
+    texts = [name for name in names if name.lower().endswith(".txt")]
+    if not texts:
+        return None
+    fitting = [
+        text
+        for text in texts
+        if all(other.startswith(text[:-4] + ".") for other in names if other != text)
+    ]
+    if len(fitting) != 1:
+        raise SourceError("two data files and no sidecar")
+    return fitting[0]
+
+
+@dataclass
+class _Stream:
+    name: str
+    stream: str
+    point: int | None
+
+
+def _paired_device(
+    sub: Path, sidecar: Path, data: str, want: _Stream, log: list[str]
+) -> Device | None:
+    side = read_sidecar(sidecar)
+    if side.stream and side.stream != want.stream:
+        log.append(
+            f"ERROR: {want.name}: device {sub.name} is of the {side.stream} stream, "
+            f"not this one's ({want.stream}); it is not read"
+        )
+        return None
+    if want.point is not None and side.point is not None and side.point != want.point:
+        log.append(
+            f"WARNING: {want.name}: device {sub.name} names point {side.point}; read "
+            f"as point {want.point}, where it was placed"
+        )
+    try:
+        lines = read_lines(sub / data)
+    except OSError as exc:
+        raise SourceError(f"{data}: {exc}") from exc
+    source = Source(side.device_id or sub.name, side.priority, _origin(sub.name))
+    return Device(sub.name, source, lines)
+
+
+def _read_device(sub: Path, want: _Stream, log: list[str]) -> Device | None:
+    """A sub-folder's device; None for one that holds none (yet)."""
+    try:
+        names = sorted(item.name for item in sub.iterdir() if item.is_file())
+    except OSError as exc:
+        raise SourceError(str(exc)) from exc
+    sidecars = [name for name in names if name.lower().endswith(_SIDECAR_ENDING)]
+    pairs = [
+        (sub / name, data)
+        for name in sidecars
+        if (data := data_file_of(sub / name, names)) is not None
+    ]
+    if len(pairs) > 1:
+        raise SourceError("two pairs of a data file and its sidecar")
+    if pairs:
+        return _paired_device(sub, pairs[0][0], pairs[0][1], want, log)
+    if sidecars:
+        # Merge+Remove's: a sidecar whose data file has not come yet is no device.
+        return None
+    data = _lone_data_file(names)
+    if data is None:
+        return None
+    log.append(
+        f"WARNING: {want.name}: device {sub.name} has no sidecar; read at the "
+        f"default priority, {DEFAULT_PRIORITY}"
+    )
+    try:
+        lines = read_lines(sub / data)
+    except OSError as exc:
+        raise SourceError(f"{data}: {exc}") from exc
+    return Device(
+        sub.name, Source(sub.name, DEFAULT_PRIORITY, _origin(sub.name)), lines
+    )
+
+
+@dataclass
+class StreamLines:
+    """A stream's lines in the order a run reads them, and the source of each."""
+
+    lines: list[str] = field(default_factory=list)
+    sources: list[Source | None] = field(default_factory=list)
+    #: Every device read, the one the file's own sidecar names too (R11).
+    devices: list[Source] = field(default_factory=list)
+    #: False when a sub-folder or a sidecar could not be read (R4 rule 4).
+    priorities: bool = True
+    log: list[str] = field(default_factory=list)
+
+    def add(self, line: str, source: Source | None) -> None:
+        self.lines.append(line)
+        self.sources.append(source)
+
+
+def _devices(
+    folder: Path, want: _Stream, from_site: bool, out: StreamLines
+) -> list[Device]:
+    if not folder.is_dir():
+        return []
+    devices: list[Device] = []
+    leftovers: list[str] = []
+    for sub in sorted(item for item in folder.iterdir() if item.is_dir()):
+        if from_site and sub.name.startswith(FTP_PREFIX):
+            leftovers.append(sub.name)
+            continue
+        try:
+            device = _read_device(sub, want, out.log)
+        except SourceError as exc:
+            out.log.append(
+                f"ERROR: {want.name}: device {sub.name} cannot be read ({exc}); the "
+                "stream is read with the others and its priorities are not applied"
+            )
+            out.priorities = False
+            continue
+        if device is not None:
+            devices.append(device)
+    if leftovers:
+        out.log.append(
+            f"WARNING: {want.name}: {', '.join(leftovers)} left from an FTP stream "
+            "are not read while the stream comes from the site"
+        )
+    return devices
+
+
+def _own_source(path: Path, want: _Stream, out: StreamLines) -> Source:
+    """The lines no device holds: of the file's sidecar's device, else the file's."""
+    sidecar = sidecar_path(path)
+    if sidecar.is_file():
+        try:
+            side = read_sidecar(sidecar)
+        except SourceError as exc:
+            out.log.append(
+                f"ERROR: {want.name}: {sidecar.name} cannot be read ({exc}); the "
+                "stream's priorities are not applied"
+            )
+            out.priorities = False
+        else:
+            source = Source(side.device_id or path.name, side.priority, ORIGIN_FOLDER)
+            out.devices.append(source)
+            return source
+    return Source(path.name, DEFAULT_PRIORITY, ORIGIN_FILE)
+
+
+def _attribute(
+    file_lines: list[str], devices: list[Device], own: Source, out: StreamLines
+) -> list[int]:
+    """Rule 1: each line of the file is of the first device holding it."""
+    left = [Counter(device.lines) for device in devices]
+    matched = [0] * len(devices)
+    own_count = 0
+    for line in file_lines:
+        for index, counter in enumerate(left):
+            if counter[line] > 0:
+                counter[line] -= 1
+                matched[index] += 1
+                out.add(line, devices[index].source)
+                break
+        else:
+            own_count += 1
+            out.add(line, own)
+    if own_count and own.origin == ORIGIN_FILE:
+        fetched = any(device.source.origin == ORIGIN_SITE for device in devices)
+        level = "WARNING" if fetched else "INFO"
+        out.log.append(
+            f"{level}: {own.device_id}: {own_count} line(s) are the file's own, at "
+            f"priority {own.priority}"
+        )
+    return matched
+
+
+def _adds(
+    devices: list[Device], matched: list[int], want: _Stream, out: StreamLines
+) -> list[Device]:
+    """Rule 2: the referee's and FTP devices none of whose lines is in the file."""
+    adding: list[Device] = []
+    for device, count in zip(devices, matched, strict=True):
+        if device.source.origin == ORIGIN_SITE or not device.lines:
+            continue
+        if count == 0:
+            adding.append(device)
+            verdict = f"adds its {len(device.lines)} line(s)"
+        else:
+            verdict = f"is taken as written into the file: {count} of its "
+            verdict += f"{len(device.lines)} line(s) are there"
+        out.log.append(f"WARNING: {want.name}: device {device.folder} {verdict}")
+    return adding
+
+
+def read_stream(
+    path: str,
+    stream: str,
+    point: int | None = None,
+    *,
+    from_site: bool = False,
+    file_only: bool = False,
+) -> StreamLines:
+    """A stream's lines and their sources by R4.
+
+    ``from_site`` says the stream comes from the site, so ``ftp-`` sub-folders left
+    from an earlier FTP stream are not read. ``file_only`` is Number of Tries' and
+    Eliminator Finals' way: the file's lines alone, the devices only named.
+    """
+    file = app_path(path)
+    folder = sources_dir(file)
+    out = StreamLines()
+    if not folder.is_dir() and not sidecar_path(file).is_file():
+        out.lines = read_lines(file)
+        out.sources = [None] * len(out.lines)
+        return out
+    want = _Stream(file.name, stream, point)
+    devices = _devices(folder, want, from_site, out)
+    out.devices = [device.source for device in devices]
+    own = _own_source(file, want, out)
+    if not file.is_file():
+        if file_only:
+            out.log.append(
+                f"WARNING: {want.name}: no file, only its devices' folder, which "
+                "this run does not read"
+            )
+            return out
+        for device in devices:
+            for line in device.lines:
+                out.add(line, device.source)
+        return out
+    matched = _attribute(read_lines(file), devices, own, out)
+    adding = _adds(devices, matched, want, out)
+    if file_only:
+        if adding:
+            names = ", ".join(device.folder for device in adding)
+            out.log.append(
+                f"WARNING: {want.name}: this run reads the file alone and leaves out "
+                f"the lines {names} add"
+            )
+        return out
+    for device in adding:
+        for line in device.lines:
+            out.add(line, device.source)
+    return out
+
+
+def crossing_marks(read: StreamLines) -> list[FinishCompetitorElement]:
+    """The stream's lines as marks, each with its source."""
+    marks = []
+    for line, source in zip(read.lines, read.sources, strict=True):
+        mark = FinishCompetitorElement.from_line(line)
+        mark.source = source
+        marks.append(mark)
+    return marks
+
+
+def group_starts(read: StreamLines) -> list[GroupStartElement]:
+    """The stream's lines as groups' starts, each with its source."""
+    starts = []
+    for line, source in zip(read.lines, read.sources, strict=True):
+        start = GroupStartElement.from_line(line)
+        start.source = source
+        starts.append(start)
+    return starts
+
+
+def _clock(seconds: float) -> str:
+    return format_time(seconds, 3, write_date=True)
+
+
+def _named(source: Source | None) -> str:
+    return source.label() if source is not None else "the file"
+
+
+def _priority(mark: FinishCompetitorElement | GroupStartElement) -> int:
+    return mark.source.priority if mark.source is not None else DEFAULT_PRIORITY
+
+
+def several_priorities(
+    marks: list[FinishCompetitorElement] | list[GroupStartElement],
+) -> bool:
+    return len({_priority(mark) for mark in marks if mark.source is not None}) > 1
+
+
+def _rider_keys(start_list: list[StartProtocolElement]) -> dict[str, str]:
+    """Each number a rider is marked by -- his own, his stage line's -- to the rider."""
+    keys: dict[str, str] = {}
+    for line in start_list:
+        keys.setdefault(line.competitor_id, line.competitor_id)
+        if line.stages != 1:
+            for stage in range(line.stages):
+                keys.setdefault(str(line.number + stage), line.competitor_id)
+    return keys
+
+
+def _crossing_groups(
+    indices: list[int], marks: list[FinishCompetitorElement], window: float
+) -> list[list[int]]:
+    """A mark and every later one within the window of that first mark (FR-003)."""
+    ordered = sorted(indices, key=lambda i: (marks[i].seconds, i))
+    groups: list[list[int]] = []
+    for index in ordered:
+        if groups and marks[index].seconds - marks[groups[-1][0]].seconds < window:
+            groups[-1].append(index)
+        else:
+            groups.append([index])
+    return groups
+
+
+@dataclass
+class _Choice:
+    marks: list[FinishCompetitorElement]
+    where: str
+    kept: dict[int, FinishCompetitorElement] = field(default_factory=dict)
+    aside: set[int] = field(default_factory=set)
+    #: Kept marks given a set-aside one's penalty: their own, as far as the rest go.
+    penalised: set[int] = field(default_factory=set)
+    warnings: list[str] = field(default_factory=list)
+
+    def mark(self, index: int) -> FinishCompetitorElement:
+        return self.kept.get(index, self.marks[index])
+
+    def says(self, index: int, text: str) -> None:
+        mark = self.marks[index]
+        self.warnings.append(
+            f"WARNING: {mark.competitor_id} at {self.where}: the mark at "
+            f"{_clock(mark.seconds)} from {_named(mark.source)} {text}"
+        )
+
+
+def _pass_finish(choice: _Choice, index: int, target: int) -> None:
+    kept = choice.mark(target)
+    if kept.action != "finish":
+        choice.kept[target] = replace(kept, action="finish")
+    choice.says(
+        index,
+        f"was a finish: it passes to the kept mark at {_clock(kept.seconds)}",
+    )
+
+
+def _pass_penalty(choice: _Choice, index: int, group: list[int]) -> None:
+    number = choice.marks[index].competitor_id
+    takers = [i for i in group if i not in choice.aside]
+    same = [i for i in takers if choice.marks[i].competitor_id == number]
+    if not same:
+        choice.says(index, "carried a penalty no kept mark of its number takes")
+        return
+    target = same[0]
+    kept = choice.mark(target)
+    if kept.penalty or target in choice.penalised:
+        choice.says(index, "carried a penalty; the kept mark keeps its own")
+        return
+    choice.kept[target] = replace(kept, penalty=choice.marks[index].penalty)
+    choice.penalised.add(target)
+    choice.says(
+        index,
+        f"carried a penalty: it passes to the kept mark at {_clock(kept.seconds)}",
+    )
+
+
+def _choose_group(choice: _Choice, group: list[int]) -> None:
+    best = min(_priority(choice.marks[i]) for i in group)
+    takers = [i for i in group if _priority(choice.marks[i]) == best]
+    first = takers[0]
+    for index in group:
+        if index in takers:
+            continue
+        choice.aside.add(index)
+        choice.says(
+            index,
+            f"is set aside for the mark at {_clock(choice.marks[first].seconds)} "
+            f"from {_named(choice.marks[first].source)}",
+        )
+    for index in group:
+        if index not in choice.aside:
+            continue
+        if choice.marks[index].action == "finish":
+            _pass_finish(choice, index, first)
+        if choice.marks[index].penalty:
+            _pass_penalty(choice, index, group)
+
+
+def choose_marks(
+    marks: list[FinishCompetitorElement],
+    window: float,
+    start_list: list[StartProtocolElement],
+    where: str,
+    applied: bool = True,
+) -> tuple[list[FinishCompetitorElement], list[str]]:
+    """The marks a run counts at one point, and a WARNING for each set aside (R2).
+
+    Of a rider's marks within ``window`` ("Minimal lap time") of the first, every
+    mark of the smallest priority number is kept and the others are set aside; a
+    ``finish`` or a penalty of a mark set aside passes to the earliest kept mark of
+    its crossing. ``DSQ`` marks are never grouped. The kept marks come in the order
+    they were read: the calculation takes the first in its window.
+    """
+    if not applied or window <= 0 or not several_priorities(marks):
+        return list(marks), []
+    keys = _rider_keys(start_list)
+    riders: dict[str, list[int]] = {}
+    for index, mark in enumerate(marks):
+        if not mark.is_dsq:
+            key = keys.get(mark.competitor_id, mark.competitor_id)
+            riders.setdefault(key, []).append(index)
+    choice = _Choice(marks, where)
+    for indices in riders.values():
+        for group in _crossing_groups(indices, marks, window):
+            if len({_priority(marks[i]) for i in group}) > 1:
+                _choose_group(choice, group)
+    kept = [choice.mark(i) for i in range(len(marks)) if i not in choice.aside]
+    return kept, choice.warnings
+
+
+def choose_group_starts(
+    starts: list[GroupStartElement], applied: bool = True
+) -> tuple[list[GroupStartElement], list[str]]:
+    """Of a group's starts from several priorities the smallest number's (FR-005)."""
+    if not applied or not several_priorities(starts):
+        return list(starts), []
+    best: dict[str, int] = {}
+    first: dict[str, GroupStartElement] = {}
+    for start in starts:
+        if start.group_id not in best or _priority(start) < best[start.group_id]:
+            best[start.group_id] = _priority(start)
+            first[start.group_id] = start
+    kept: list[GroupStartElement] = []
+    warnings: list[str] = []
+    for start in starts:
+        if _priority(start) == best[start.group_id]:
+            kept.append(start)
+            continue
+        chosen = first[start.group_id]
+        warnings.append(
+            f"WARNING: group {start.group_id}: the start at {_clock(start.seconds)} "
+            f"from {_named(start.source)} is set aside for the start at "
+            f"{_clock(chosen.seconds)} from {_named(chosen.source)}"
+        )
+    return kept, warnings
