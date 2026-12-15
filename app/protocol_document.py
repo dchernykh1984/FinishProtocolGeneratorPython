@@ -21,6 +21,8 @@ from typing import Any
 from app.config import RaceConfig
 from app.models import FinishProtocolElement, GroupStartElement
 from app.protocol_rows import (
+    TRACK_SIGN,
+    LapParts,
     format_time,
     group_places,
     is_printed,
@@ -33,7 +35,10 @@ from app.protocol_rows import (
     result_parts,
     shared_places,
     split_text,
+    split_track,
+    start_track,
     time_shift_text,
+    track_line,
 )
 
 SCHEMA_VERSION = 1
@@ -231,6 +236,28 @@ def _columns(
     return columns + _closing_columns(cfg)
 
 
+#: The sign of a track's time, as the sub's first line: the cell's text stays a plain
+#: time, which CupProtocolGenerator parses (specs/002-source-priorities, R6).
+_SIGN_LINE = TRACK_SIGN.strip()
+
+
+def _lap_sign(parts: LapParts) -> str:
+    """A lap cell's sign line: which of its two times is a track's, or ""."""
+    which = [
+        name
+        for name, marked in (("lap", parts.lap_track), ("total", parts.total_track))
+        if marked
+    ]
+    return f"{_SIGN_LINE} {', '.join(which)}" if which else ""
+
+
+def _split(fp: FinishProtocolElement, lc: int, cp_i: int, cfg: RaceConfig) -> Any:
+    text = split_text(fp, lc, cp_i, cfg)
+    if text not in ("", "ERR", "UNKNOWN") and split_track(fp, lc, cp_i):
+        return _cell(text, [_SIGN_LINE])
+    return text
+
+
 def _rank_line(gap: float, place: int, cfg: RaceConfig) -> dict[str, Any]:
     line: dict[str, Any] = {
         "text": f"{format_time(gap, cfg.n_signs_after_point)} ({place})",
@@ -266,12 +293,19 @@ def _row(
         "team": fp.team,
         "city": fp.city,
         "extra": fp.extra_info,
-        "start": time_shift_text(fp, cfg),
+        "start": _cell(
+            time_shift_text(fp, cfg), [_SIGN_LINE if start_track(fp, cfg) else ""]
+        ),
     }
     n_ranks = len(_rank_labels(cfg))
     for lc in range(n_laps):
         parts = lap_parts(fp, lc, cfg)
-        lines: list[Any] = [*parts.penalties, parts.finish_number, parts.finish_time]
+        lines: list[Any] = [
+            _lap_sign(parts),
+            *parts.penalties,
+            parts.finish_number,
+            parts.finish_time,
+        ]
         # Ranks compare every rider of the table, lap by lap: only when they are shown.
         ranks = lap_ranks(fp, lc, peers) if n_ranks and f"lap{lc + 1}" in ids else None
         if ranks is not None:
@@ -282,9 +316,10 @@ def _row(
             lines += [_rank_line(gap, place, cfg) for gap, place in pairs[:n_ranks]]
         values[f"lap{lc + 1}"] = _cell(parts.text, lines, parts.strong)
         for cp_i in range(n_points + 1 if n_points > 0 else 0):
-            values[f"lap{lc + 1}_s{cp_i + 1}"] = split_text(fp, lc, cp_i, cfg)
+            values[f"lap{lc + 1}_s{cp_i + 1}"] = _split(fp, lc, cp_i, cfg)
     result = result_parts(fp, leader, cfg)
-    values["result"] = _cell(result.time, [result.gap, result.count])
+    sign = _SIGN_LINE if result.track else ""
+    values["result"] = _cell(result.time, [sign, result.gap, result.count])
     for column_id, value in values.items():
         if column_id in ids and value not in ("", None):
             cells[column_id] = value
@@ -358,6 +393,14 @@ def _items(cfg: RaceConfig, header: bool) -> list[dict[str, Any]]:
     return items
 
 
+def _track_items(
+    protocol: list[FinishProtocolElement], cfg: RaceConfig
+) -> list[dict[str, Any]]:
+    """The line about times from tracks, a plain line of the footer (R6)."""
+    line = track_line(protocol, cfg)
+    return [{"type": "text", "text": line}] if line else []
+
+
 def _document(
     cfg: RaceConfig,
     groups: list[GroupStartElement],
@@ -406,7 +449,7 @@ def _document(
         "groups": registry,
         "toggles": toggles,
         "sections": sections,
-        "footer": _items(cfg, header=False),
+        "footer": _track_items(protocol, cfg) + _items(cfg, header=False),
     }
     if cfg.race_name:
         document["title"] = cfg.race_name

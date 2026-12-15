@@ -109,6 +109,7 @@ from app.sources import (
     choose_group_starts,
     crossing_marks,
     group_starts,
+    mark_track_times,
     read_stream,
     several_priorities,
     write_fetched,
@@ -839,10 +840,12 @@ class _GenerateWorker(QThread):
         starts_differ: bool,
         starts_block: list[str],
         log: list[str],
-    ) -> tuple[list, list[list]]:
+    ) -> tuple[list, list[list], list[Crossings]]:
         """The finish line's and the control points' marks a run counts (R2, R4).
 
         The WARNINGs of the starts and the marks set aside go to the log as one block.
+        The streams as read come back too: the protocols' signs are worked out on
+        every mark read (R6).
         """
         self.log_message.emit("Reading finish times...")
         streams = [self._crossings(cfg, 0, cfg.finish_time_file, log)]
@@ -858,7 +861,7 @@ class _GenerateWorker(QThread):
             start_list, streams, cfg.minimal_time_for_lap, tries, starts_differ
         )
         log.extend(starts_block + block)
-        return kept[0], kept[1:]
+        return kept[0], kept[1:], streams
 
     def run(self) -> None:
         cfg = self._cfg
@@ -906,7 +909,7 @@ class _GenerateWorker(QThread):
             # when a later step fails: both files it needs have just been read.
             self.time_trial_ready.emit(build_start_entries(start_list, group_list))
 
-            finish_list, remote_points = self._read_crossings(
+            finish_list, remote_points, streams = self._read_crossings(
                 cfg, start_list, several_priorities(read_starts), block, log
             )
 
@@ -926,6 +929,12 @@ class _GenerateWorker(QThread):
                 cfg,
                 log,
             )
+            if not cfg.is_number_of_tries():
+                log.extend(
+                    mark_track_times(
+                        protocol, streams, read_starts, cfg.skip_first_lap_effective()
+                    )
+                )
             n_points = cfg.intermediate_point_count(len(remote_points))
             self.log_message.emit("Sorting protocol...")
             sorted_proto = generate_sorted_protocol(protocol, cfg, n_points)

@@ -20,7 +20,9 @@ from typing import Protocol
 
 from app.models import (
     DEFAULT_PRIORITY,
+    ONLINE_JUDGE,
     FinishCompetitorElement,
+    FinishProtocolElement,
     GroupStartElement,
     Source,
     StartProtocolElement,
@@ -750,3 +752,89 @@ def write_fetched(
                 shutil.rmtree(sub)
     if not any(folder.iterdir()):
         folder.rmdir()
+
+
+def _timers(marks: list[FinishCompetitorElement]) -> set[str]:
+    """The sources that time a point: those with a crossing mark there, not a DSQ.
+
+    The stream file's own lines, and a stream with no devices at all, are "": no
+    device, but a source all the same.
+    """
+    return {
+        ""
+        if mark.source is None or mark.source.origin == ORIGIN_FILE
+        else mark.source.device_id
+        for mark in marks
+        if not mark.is_dsq
+    }
+
+
+def _judge(source: Source | None) -> bool:
+    return source is not None and source.online_judge
+
+
+@dataclass
+class _TrackRule:
+    #: Per point (0 the finish line, n control point n): another source timed it.
+    others: list[bool]
+    starts_others: bool
+    custom_start: bool
+
+
+def _mark_rider(fp: FinishProtocolElement, rule: _TrackRule) -> list[tuple[str, float]]:
+    """Set a rider's flags; the crossings marked, as (where, moment), for the log."""
+    marked: list[tuple[str, float]] = []
+    start_rule = rule.others[0] if rule.custom_start else rule.starts_others
+    fp.cross_track[0] = _judge(fp.cross_sources[0]) and start_rule
+    if fp.cross_track[0] and rule.custom_start:
+        marked.append(("finish", fp.cross_line_times[0]))
+    for lap in range(1, fp.n_laps_finished + 1):
+        if _judge(fp.cross_sources[lap]) and rule.others[0]:
+            fp.cross_track[lap] = True
+            marked.append(("finish", fp.cross_line_times[lap]))
+    for crosses in fp.control_points:
+        for cp_i, source in enumerate(crosses.segment_sources):
+            point = cp_i + 1
+            if point < len(rule.others) and _judge(source) and rule.others[point]:
+                crosses.segment_track[cp_i] = True
+                marked.append((f"CP {point}", crosses.segment_crosses[cp_i]))
+    return marked
+
+
+def mark_track_times(
+    protocol: list[FinishProtocolElement],
+    streams: list[Crossings],
+    starts: list[GroupStartElement],
+    custom_start: bool,
+) -> list[str]:
+    """Mark the times the protocols show from the online judge's crossings (R6).
+
+    A crossing is marked when it is the online judge's and another source -- a device
+    or the stream file's own lines -- timed the same point in the run, on every mark
+    read, kept and set aside alike; a group's start from the judge when another
+    source gave starts. A run whose every crossing mark is the judge's marks nothing
+    and is noted as timed by tracks alone. Returns the log's lines, one a crossing.
+    """
+    timers = [_timers(stream.marks) for stream in streams]
+    crossing = set().union(*timers) if timers else set()
+    if crossing and all(_judge_id(device) for device in crossing):
+        for fp in protocol:
+            fp.judge_alone = True
+        return []
+    rule = _TrackRule(
+        [bool(t - {ONLINE_JUDGE}) for t in timers],
+        any(s.source is not None and not s.source.online_judge for s in starts),
+        custom_start,
+    )
+    lines = []
+    for fp in protocol:
+        for where, moment in _mark_rider(fp, rule):
+            lines.append(
+                f"INFO: {fp.competitor_id} at {where}: {_clock(moment)} is taken "
+                "from the rider's track"
+            )
+    return lines
+
+
+def _judge_id(device_id: str) -> bool:
+    return device_id == ONLINE_JUDGE
