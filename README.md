@@ -275,6 +275,13 @@ default, and left at nothing it asks nothing: no mark is dropped and none is rep
 so set it for a meeting where a second device may reach the finish line. Give the
 backup chronometer either no token or its own control point.
 
+**Holding back what is published.** On the HTTP tab, **Publish only marks older than
+(minutes)** publishes only the marks older than that many minutes, and **Do not show a
+rider's latest gate** hides the latest gate of each rider still riding (a finished rider is
+shown to his finish). Both hold back the protocols and the live statistics alike, so make the
+final results with neither. A mark's time is read as this computer's standard time, so the
+delay is the same before and after summer time ends.
+
 ## Live race statistics (for the Garmin data field)
 
 When **Send group statistics** and/or **Send absolute statistics** are enabled in

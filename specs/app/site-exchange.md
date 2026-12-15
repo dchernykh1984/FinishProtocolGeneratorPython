@@ -13,7 +13,8 @@ does not guess. A run always builds its protocols from the local files
   as live (polling active on site)", "Stage label (optional)", "Protocol section on the site"
   (1, the event's own, by default), "Send protocols to the site as" ("HTML + Data", "HTML",
   "Data"), "Protocol language", the two live statistics switches and "Participant pack max gap
-  (seconds)".
+  (seconds)", "Publish only marks older than (minutes)" and "Do not show a rider's latest gate"
+  ([scoring.md](scoring.md)). Both hold back the protocols and the live statistics alike.
 - A stored action or format that is not one of the known values reads as "Nothing" or as "HTML +
   Data", and a section outside 1 .. 2147483647 as 1.
 
@@ -67,6 +68,8 @@ does not guess. A run always builds its protocols from the local files
   but a finals one `POST`s `{"competition_token": ..., "stats": {<number>: {<key>: <value>}}}`
   as JSON to `<site>/api/v1/live-stats/`; the snapshot replaces the previous one, and the site
   answers with the count it stored.
+- The statistics are made from what the delay and "Do not show a rider's latest gate" leave
+  ([scoring.md](scoring.md)), as the protocols are.
 - Every value comes from lap finishes only, never from control points, so a missed control point
   mark cannot move a place or a gap; a penalty is already in the lap times and a DSQ mark
   disqualifies. The riders are ranked with the protocol's comparison without its control points

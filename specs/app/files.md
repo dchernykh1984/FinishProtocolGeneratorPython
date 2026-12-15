@@ -109,7 +109,10 @@ as switched off, with its label empty.
    `AttemptRules`, `HttpProtocolFormat`, `ProtocolLanguage`, `WriteSeedingProtocol`,
    `SeedingProtocolFile`, `HttpSection`, `EliminatorLadderFile`, `NotRiddenLabel`,
    `EliminatorSmallFinal`, `EliminatorSeeding`, `EliminatorLaps`, `ShowQualificationPlace`,
-   `QualificationPlaceLabel`, `DisableDNS`, `MergeByID`.
+   `QualificationPlaceLabel`, `DisableDNS`, `MergeByID`, `PublishDelayMinutes` (whole minutes, 0
+   for none; anything else reads as 0, more than a week as a week), `HideLatestGate`.
+- The delay and "Do not show a rider's latest gate" are reset to none and off before a file's
+  settings load, so a file written before them never keeps the last race's.
 
 - Tags are read in the order they are written and a version stops at the first one it does not
   know, so a new tag goes last. The reader still takes the retired `HttpCompetitionId` and
