@@ -635,3 +635,46 @@ def choose_group_starts(
             f"{_clock(chosen.seconds)} from {_named(chosen.source)}"
         )
     return kept, warnings
+
+
+@dataclass
+class Crossings:
+    """One crossing stream as read: where it is, its marks, whether priorities hold."""
+
+    where: str
+    marks: list[FinishCompetitorElement]
+    applied: bool = True
+
+
+def choose_crossings(
+    start_list: list[StartProtocolElement],
+    streams: list[Crossings],
+    window: float,
+    mode: str = "",
+    starts_differ: bool = False,
+) -> tuple[list[list[FinishCompetitorElement]], list[str]]:
+    """Every crossing stream's marks a run counts, and the WARNINGs as one block (R2).
+
+    ``mode`` names a run that keeps today's way -- Number of Tries -- which says once
+    that the priorities were not applied where they would have mattered: in its
+    marks, or in its groups' starts (``starts_differ``).
+    """
+    if mode:
+        several = starts_differ or any(
+            several_priorities(stream.marks) for stream in streams
+        )
+        block = (
+            [f"WARNING: {mode} does not apply the sources' priorities: every mark kept"]
+            if several
+            else []
+        )
+        return [list(stream.marks) for stream in streams], block
+    kept_streams = []
+    block = []
+    for stream in streams:
+        kept, warnings = choose_marks(
+            stream.marks, window, start_list, stream.where, stream.applied
+        )
+        kept_streams.append(kept)
+        block.extend(warnings)
+    return kept_streams, block

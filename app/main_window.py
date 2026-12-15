@@ -77,7 +77,6 @@ from app.file_io import (
     load_config_file,
     load_template,
     read_finish_times,
-    read_group_times,
     read_start_protocol,
     read_text_lines,
     sanitize_config_line,
@@ -98,6 +97,18 @@ from app.live_stats import build_live_stats
 from app.models import FinishProtocolElement, GroupStartElement
 from app.paths import app_path
 from app.protocol_document import build_absolute_document, build_group_document
+from app.sources import (
+    STREAM_CROSSINGS,
+    STREAM_GROUPS,
+    Crossings,
+    StreamLines,
+    choose_crossings,
+    choose_group_starts,
+    crossing_marks,
+    group_starts,
+    read_stream,
+    several_priorities,
+)
 from app.time_trial import StartEntry, build_start_entries
 from app.time_trial_window import TimeTrialWindow
 
@@ -711,18 +722,34 @@ class _GenerateWorker(QThread):
         # Neither file exists before the first heat has been ridden, and that first
         # run is the one that writes the heat list the chronometer needs.
         try:
-            group_list = read_group_times(cfg.group_time_file)
+            groups_read = read_stream(
+                cfg.group_time_file, STREAM_GROUPS, file_only=True
+            )
         except OSError as exc:
             log.append(f"ERROR: cannot read {cfg.group_time_file}: {exc}")
-            group_list = []
+            groups_read = StreamLines()
+        log.extend(groups_read.log)
+        group_list = group_starts(groups_read)
         self.log_message.emit(f"  {len(group_list)} heat start(s) loaded")
 
         self.log_message.emit("Reading finish marks...")
         try:
-            marks = read_finish_times(cfg.finish_time_file)
+            marks_read = read_stream(
+                cfg.finish_time_file, STREAM_CROSSINGS, 0, file_only=True
+            )
         except OSError as exc:
             log.append(f"ERROR: cannot read {cfg.finish_time_file}: {exc}")
-            marks = []
+            marks_read = StreamLines()
+        log.extend(marks_read.log)
+        marks = crossing_marks(marks_read)
+        _, not_applied = choose_crossings(
+            start_list,
+            [Crossings("finish", marks)],
+            cfg.minimal_time_for_lap,
+            "Eliminator Finals",
+            several_priorities(group_list),
+        )
+        log.extend(not_applied)
         if cfg.disable_dsq:
             # Disable DSQ means a disqualification mark does not disqualify, and it
             # is not a crossing either, so for a ladder it means nothing at all.
@@ -752,6 +779,52 @@ class _GenerateWorker(QThread):
         self._emit_upload_result(upload_failed, upload_errors)
         self.finished_ok.emit()
 
+    def _crossings(
+        self, cfg: RaceConfig, point: int, path: str, log: list[str]
+    ) -> Crossings:
+        """A crossing stream's marks with their sources (finish line 0, CP n)."""
+        from_site = (
+            cfg.finish_times_source if point == 0 else cfg.remote_points_source
+        ) == TIMING_SOURCE_SITE
+        read = read_stream(
+            path,
+            STREAM_CROSSINGS,
+            point,
+            from_site=from_site,
+            file_only=cfg.is_number_of_tries(),
+        )
+        log.extend(read.log)
+        where = "finish" if point == 0 else f"CP {point}"
+        return Crossings(where, crossing_marks(read), read.priorities)
+
+    def _read_crossings(
+        self,
+        cfg: RaceConfig,
+        start_list: list,
+        starts_differ: bool,
+        starts_block: list[str],
+        log: list[str],
+    ) -> tuple[list, list[list]]:
+        """The finish line's and the control points' marks a run counts (R2, R4).
+
+        The WARNINGs of the starts and the marks set aside go to the log as one block.
+        """
+        self.log_message.emit("Reading finish times...")
+        streams = [self._crossings(cfg, 0, cfg.finish_time_file, log)]
+        self.log_message.emit(f"  {len(streams[0].marks)} finish records loaded")
+        if cfg.n_remote_points > 0 and cfg.remote_points_path:
+            self.log_message.emit("Reading remote control points...")
+            for i in range(1, cfg.n_remote_points + 1):
+                path = str(Path(cfg.remote_points_path) / f"results_{i}.txt")
+                streams.append(self._crossings(cfg, i, path, log))
+                self.log_message.emit(f"  Point {i}: {len(streams[-1].marks)} records")
+        tries = "Number of Tries" if cfg.is_number_of_tries() else ""
+        kept, block = choose_crossings(
+            start_list, streams, cfg.minimal_time_for_lap, tries, starts_differ
+        )
+        log.extend(starts_block + block)
+        return kept[0], kept[1:]
+
     def run(self) -> None:
         cfg = self._cfg
         if cfg.is_eliminator_finals():
@@ -769,7 +842,21 @@ class _GenerateWorker(QThread):
             self.log_message.emit(f"  {len(start_list)} competitors loaded")
 
             self.log_message.emit("Reading group times...")
-            group_list = read_group_times(cfg.group_time_file)
+            tries = "Number of Tries" if cfg.is_number_of_tries() else ""
+            groups_read = read_stream(
+                cfg.group_time_file,
+                STREAM_GROUPS,
+                from_site=cfg.group_times_source == TIMING_SOURCE_SITE,
+                file_only=bool(tries),
+            )
+            log.extend(groups_read.log)
+            read_starts = group_starts(groups_read)
+            group_list = read_starts
+            block: list[str] = []
+            if not tries:
+                group_list, block = choose_group_starts(
+                    read_starts, groups_read.priorities
+                )
             report_repeated_groups(group_list, log)
             known_group_ids = {gs.group_id for gs in group_list}
             seen_extra: set[str] = set()
@@ -784,19 +871,9 @@ class _GenerateWorker(QThread):
             # when a later step fails: both files it needs have just been read.
             self.time_trial_ready.emit(build_start_entries(start_list, group_list))
 
-            self.log_message.emit("Reading finish times...")
-            finish_list = read_finish_times(cfg.finish_time_file)
-            self.log_message.emit(f"  {len(finish_list)} finish records loaded")
-
-            remote_points: list[list] = []
-            if cfg.n_remote_points > 0 and cfg.remote_points_path:
-                self.log_message.emit("Reading remote control points...")
-                for i in range(1, cfg.n_remote_points + 1):
-                    pts = read_finish_times(
-                        str(Path(cfg.remote_points_path) / f"results_{i}.txt")
-                    )
-                    remote_points.append(pts)
-                    self.log_message.emit(f"  Point {i}: {len(pts)} records")
+            finish_list, remote_points = self._read_crossings(
+                cfg, start_list, several_priorities(read_starts), block, log
+            )
 
             start_check_list: list = []
             if cfg.use_start_check_list and cfg.start_check_list_file:
