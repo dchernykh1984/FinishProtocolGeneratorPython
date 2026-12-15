@@ -47,8 +47,8 @@ other open task touches.
 - [ ] T016 `app/main_window.py`, `app/sources.py`: the latest gate (R8) -- a first calculation to learn who has
   finished, the latest gate of each rider still riding set aside, a DSQ's reasons without their point, a
   finished rider's marks after his finish left out; tests.
-- [ ] T017 `app/eliminator.py`, `app/main_window.py`: the brackets built twice under a delay (the heat list from
-  every mark, what is published from the delayed ones), heats' starts held back with their marks; tests.
+- [ ] T017 `app/sources.py`, `app/main_window.py`: heats' starts held back with their marks; the brackets built once,
+  as the heat list for the chronometer is the ladders' names, which no mark changes; tests.
 - [ ] T018 `specs/app/*.md`, `README.md`: the two settings.
 
 ## Done when

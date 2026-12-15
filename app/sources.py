@@ -1018,6 +1018,40 @@ def hold_back(
     return kept_streams, log
 
 
+def hold_back_heats(
+    marks: list[FinishCompetitorElement],
+    starts: list[GroupStartElement],
+    minutes: int,
+    now: float,
+) -> tuple[list[FinishCompetitorElement], list[GroupStartElement], list[str]]:
+    """Eliminator Finals' marks and heat starts the delay leaves (R7).
+
+    A heat's start is held back with its marks, so a heat ridden within the delay
+    reads as not ridden yet, not as a heat of DNFs. A start with no day is held back
+    and named, as a mark is.
+    """
+    kept, log = hold_back([Crossings("finish", marks)], minutes, now)
+    cutoff = now - minutes * 60
+    started: list[GroupStartElement] = []
+    held = 0
+    for start in starts:
+        if start.seconds < _ONE_DAY:
+            log.append(
+                f"WARNING: heat {start.group_id}: a start with no day "
+                f"({_clock(start.seconds)}) cannot be placed in time and is held back"
+            )
+        elif standard_utc(start.seconds) < cutoff:
+            started.append(start)
+        else:
+            held += 1
+    if held:
+        log.append(
+            f"INFO: {held} heat start(s) of the last {minutes} minute(s) held back "
+            "by the delay"
+        )
+    return kept[0].marks, started, log
+
+
 @dataclass(frozen=True)
 class Cut:
     """A stretch of a rider's marks a run leaves out (R8): at one point, or every."""

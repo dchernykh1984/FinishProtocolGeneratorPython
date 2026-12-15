@@ -53,9 +53,8 @@ Facts about the program are from its code on 2026-12-14 (main fe33b3b).
   they leave out: the lines a device adds (R4, rule 2) are not
   theirs -- a main chronometer and its backup would break Number of Tries' pairing of a start and a finish --, and
   a stream that has only a folder gives them nothing, said once. The heat list Eliminator Finals write for the
-  chronometer is made from every mark: the delay holds back what is published, not the next round -- the brackets
-  are built twice, from every mark for the heat list and from what the delay leaves for what is published -- the
-  log keeping the published build's lines alone.
+  chronometer is the ladders' heat names, which no mark changes: the delay holds back what is published, not the
+  next round, and the brackets are built once, from what the delay leaves.
 
 ## R3. Where a source's device and priority live, without the site
 
