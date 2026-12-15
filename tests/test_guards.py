@@ -97,6 +97,19 @@ def test_at_a_control_point_its_marks_since_the_last_finish_crossing_go():
     assert [m.seconds for m in shown[1].marks] == [300.0]
 
 
+def test_a_mark_set_aside_after_the_hidden_gate_goes_with_it():
+    # The judge's 900 was kept, the chip's 901 set aside: both are the hidden gate.
+    finish = [_mark("7", 100.0)]
+    kept = [finish, [_mark("7", 900.0)]]
+    cuts, _ = latest_gate_cuts([_rider(3, 1)], kept, 60.0)
+    read = [
+        Crossings("finish", finish),
+        Crossings("CP 1", [*kept[1], _mark("7", 901.0)]),
+    ]
+    shown = apply_cuts(read, cuts, [])
+    assert [len(s.marks) for s in shown] == [1, 0]
+
+
 def test_a_finished_rider_keeps_his_marks_to_the_finish_and_none_after():
     fp = _rider(1, 1)
     fp.finished = True
@@ -144,8 +157,8 @@ def test_a_run_hides_a_riding_riders_latest_gate(tmp_path):
     worker.log_message.connect(log.append)
     worker.run()
     html = (tmp_path / "grp.html").read_text(encoding="utf-8")
-    assert "00:30:00.0" in html
-    assert "01:00:00.0" not in html
+    # Both laps took half an hour: with the latest gate shown there would be two.
+    assert html.count("00:30:00.0") == 1
     assert any("latest gate of 1 rider(s)" in line for line in log)
 
 
