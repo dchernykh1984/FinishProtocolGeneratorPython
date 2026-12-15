@@ -209,7 +209,8 @@ and a line the referee changed in the file stays so.
   ERROR (R4 rule 4) and is not copied. The stream's action handles them as the stream's file: "Download" makes the
   `ftp-` sub-folders the server's, removing those the server no longer has -- all of them when a listing of the
   server's folder succeeded and shows no `X.sources/`; a listing refused leaves them and is an ERROR; a sub-folder a
-  Merge+Remove wrote into is marked (`kept.txt` in it) and never removed by a Download, its lines being the only
+  Merge+Remove wrote into is marked (`lines.kept.txt` in it, a side file of `lines.txt`, so the sub-folder
+  still reads as one device) and never removed by a Download, its lines being the only
   copy, until the referee removes it --; "Merge"
   adds the server's lines to the local data file of the same sub-folder and replaces its sidecar with the server's
   (a sidecar is never merged line by line); "Merge+Remove" also deletes the server's data files once the local ones

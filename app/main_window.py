@@ -82,6 +82,7 @@ from app.file_io import (
     sanitize_config_line,
 )
 from app.ftp_io import DOWNLOAD_ACTIONS, download_file, upload_file
+from app.ftp_sources import download_sources
 from app.html_writer import write_absolute_protocol, write_group_protocol
 from app.http_io import REFUSED_DATA as HTTP_REFUSED_DATA
 from app.http_io import (
@@ -226,60 +227,78 @@ class _FTPWorker(QThread):
             ("Start check list", effective_actions["start_check_list"], False),
         ]
 
+        local_map = {
+            "Start list": cfg.start_protocol_file,
+            "Group times": cfg.group_time_file,
+            "Finish times": cfg.finish_time_file,
+            "Start check list": cfg.start_check_list_file,
+        }
         for label, action, by_id in tasks:
             if action not in _DOWNLOAD_ACTIONS:
                 continue
-            merge = action in ("Merge", "Merge+Remove")
-            remove = action == "Merge+Remove"
-
-            if label == "Remote points":
-                if not cfg.n_remote_points or not cfg.remote_points_path:
-                    continue
-                for i in range(1, cfg.n_remote_points + 1):
-                    local = str(Path(cfg.remote_points_path) / f"results_{i}.txt")
-                    self.log_message.emit(f"Downloading remote point {i}...")
-                    if (
-                        download_file(
-                            cfg.ftp_path,
-                            cfg.ftp_login,
-                            cfg.ftp_password,
-                            local,
-                            merge,
-                            remove,
-                            by_id,
-                        )
-                        == -1
-                    ):
-                        self.log_message.emit(f"  ERROR: remote point {i}")
-                        failed = True
-                    else:
-                        self.log_message.emit(f"  Remote point {i}: OK")
-            else:
-                local_map = {
-                    "Start list": cfg.start_protocol_file,
-                    "Group times": cfg.group_time_file,
-                    "Finish times": cfg.finish_time_file,
-                    "Start check list": cfg.start_check_list_file,
-                }
-                local = local_map[label]
-                self.log_message.emit(f"Downloading {label}...")
-                if (
-                    download_file(
-                        cfg.ftp_path,
-                        cfg.ftp_login,
-                        cfg.ftp_password,
-                        local,
-                        merge,
-                        remove,
-                        by_id,
+            if label != "Remote points":
+                timing = label in ("Group times", "Finish times")
+                failed = (
+                    self._download_stream(
+                        cfg, label, local_map[label], action, by_id, timing
                     )
-                    == -1
-                ):
-                    self.log_message.emit(f"  ERROR: {label}")
-                    failed = True
-                else:
-                    self.log_message.emit(f"  {label}: OK")
+                    or failed
+                )
+                continue
+            if not cfg.n_remote_points or not cfg.remote_points_path:
+                continue
+            for i in range(1, cfg.n_remote_points + 1):
+                local = str(Path(cfg.remote_points_path) / f"results_{i}.txt")
+                failed = (
+                    self._download_stream(
+                        cfg, f"remote point {i}", local, action, by_id, True
+                    )
+                    or failed
+                )
         return failed
+
+    def _download_stream(
+        self,
+        cfg: RaceConfig,
+        label: str,
+        local: str,
+        action: str,
+        by_id: bool,
+        timing: bool,
+    ) -> bool:
+        """One stream from FTP, a timing stream's devices first; True when it failed."""
+        self.log_message.emit(f"Downloading {label}...")
+        failed = timing and not self._sources_over_ftp(cfg, local, action, by_id)
+        merge = action in ("Merge", "Merge+Remove")
+        remove = action == "Merge+Remove"
+        if (
+            download_file(
+                cfg.ftp_path,
+                cfg.ftp_login,
+                cfg.ftp_password,
+                local,
+                merge,
+                remove,
+                by_id,
+            )
+            == -1
+        ):
+            self.log_message.emit(f"  ERROR: {label}")
+            return True
+        self.log_message.emit(f"  {label[0].upper()}{label[1:]}: OK")
+        return failed
+
+    def _sources_over_ftp(
+        self, cfg: RaceConfig, local: str, action: str, by_id: bool
+    ) -> bool:
+        """The stream's sidecar and devices from the server, before its file (R9)."""
+        log: list[str] = []
+        ok = download_sources(
+            cfg.ftp_path, cfg.ftp_login, cfg.ftp_password, local, action, by_id, log
+        )
+        for line in log:
+            self.log_message.emit(f"  {line}")
+        return ok
 
     def _fetch_sources_from_site(self, cfg: RaceConfig) -> bool:
         """Fetch each site-sourced stream (start list, group, finish, remote points).
