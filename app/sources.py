@@ -198,7 +198,7 @@ class Device:
     lines: list[str]
 
 
-def _lone_data_file(names: list[str]) -> str | None:
+def lone_data_file(names: list[str]) -> str | None:
     """A sub-folder's one data file when it has no sidecar (R4 rule 4).
 
     The ``.txt`` file every other file there is a side file of; none when it holds
@@ -266,7 +266,7 @@ def _read_device(sub: Path, want: _Stream, log: list[str]) -> Device | None:
     if sidecars:
         # Merge+Remove's: a sidecar whose data file has not come yet is no device.
         return None
-    data = _lone_data_file(names)
+    data = lone_data_file(names)
     if data is None:
         return None
     log.append(
