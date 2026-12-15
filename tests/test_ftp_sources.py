@@ -156,3 +156,17 @@ def test_a_data_file_without_a_sidecar_is_copied_alone(tmp_path):
     sub = sources_dir(file) / safe_name("ftp-", "chips")
     assert (sub / "lines.txt").read_text() == "3#\n"
     assert not (sub / "lines.source.txt").exists()
+
+
+def test_a_devices_sidecar_goes_when_the_servers_has_none(tmp_path):
+    # An earlier sync wrote it; the server's sub-folder has its data file alone now.
+    file = _local(tmp_path)
+    sub = sources_dir(file) / safe_name("ftp-", "chips")
+    sub.mkdir(parents=True)
+    (sub / "lines.source.txt").write_text("device_id=chips\npriority=10\n")
+    server = FakeServer(
+        {"/r/finish.txt": "", "/r/finish.sources/chips/results.txt": "3#\n"}
+    )
+    sync_sources(server, "/r/", str(file), "Download", False, [])
+    assert (sub / "lines.txt").read_text() == "3#\n"
+    assert not (sub / "lines.source.txt").exists()

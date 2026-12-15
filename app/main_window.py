@@ -896,19 +896,18 @@ class _GenerateWorker(QThread):
                 streams.append(self._crossings(cfg, i, path, log))
                 self.log_message.emit(f"  Point {i}: {len(streams[-1].marks)} records")
         tries = "Number of Tries" if cfg.is_number_of_tries() else ""
-        kept, block = choose_crossings(
-            start_list, streams, cfg.minimal_time_for_lap, tries, starts_differ
-        )
         window = cfg.minimal_time_for_lap
-        log.extend(starts_block + block + disagreements(streams, start_list, window))
+        # On every mark read: which lines a device added holds for these alone.
+        read_block = disagreements(streams, start_list, window)
+        held: list[str] = []
         if cfg.publish_delay_minutes > 0:
-            now = time.time()
-            delay = cfg.publish_delay_minutes
-            chosen = [Crossings(s.where, k) for s, k in zip(streams, kept, strict=True)]
-            chosen, held = hold_back(chosen, delay, now)
-            log.extend(held)
-            streams, _ = hold_back(streams, delay, now)
-            kept = [stream.marks for stream in chosen]
+            # Before the choice, so a run publishes what one at now less the delay
+            # would have: a finish set aside within it passes to no kept mark yet.
+            streams, held = hold_back(streams, cfg.publish_delay_minutes, time.time())
+        kept, block = choose_crossings(
+            start_list, streams, window, tries, starts_differ
+        )
+        log.extend(starts_block + block + read_block + held)
         return kept[0], kept[1:], streams
 
     def _read_groups(

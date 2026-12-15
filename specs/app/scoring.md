@@ -41,7 +41,8 @@ alike; the final results are made with neither.
 
 - **"Publish only marks older than (minutes)"**, none by default: a run keeps only the finish
   line's and the control points' marks, `DSQ` marks too, whose moment is earlier than now less the
-  delay. A mark's time is read as this computer's standard time -- its zone's offset without the
+  delay, before the choice by priority: it publishes what a run at now less the delay would have, so
+  a `finish` set aside within the delay passes to no kept mark yet. A mark's time is read as this computer's standard time -- its zone's offset without the
   summer hour -- and brought to UTC, as the clock is, so the delay is the same before and after
   summer time ends; a mark written in summer wall time is held back up to an hour longer, never
   released early. A mark with no day cannot be placed in time: it is held back and named

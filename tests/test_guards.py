@@ -237,3 +237,38 @@ def test_a_heat_ridden_within_the_delay_reads_as_not_ridden_yet(tmp_path):
 
 SEMI1 = ["101", "105", "104", "108"]
 SEMI2 = ["102", "106", "103", "107"]
+
+
+def test_a_finish_set_aside_within_the_delay_passes_to_no_kept_mark(tmp_path):
+    # The chip (10) crossed 31 minutes ago, the judge (90) marked the finish 29.5
+    # minutes ago: one crossing, but with a 30-minute delay the finish is not yet out.
+    now = time.time() - time.timezone
+    _write(tmp_path / "start.txt", "7#Rider#M#3#1#2000#T#C##0#")
+    _write(tmp_path / "groups.txt", f"M#{_clock(now - 7200.0)}#")
+    _write(tmp_path / "finish.txt", f"7#{_clock(now - 1860.0)}#nextLap#")
+    _write(tmp_path / "finish.source.txt", "device_id=chips", "priority=10")
+    judge = tmp_path / "finish.sources" / "judge"
+    judge.mkdir(parents=True)
+    _write(judge / "results.txt", f"7#{_clock(now - 1770.0)}#finish#")
+    _write(judge / "results.source.txt", "device_id=judge", "priority=90")
+    cfg = RaceConfig()
+    cfg.start_protocol_file = str(tmp_path / "start.txt")
+    cfg.group_time_file = str(tmp_path / "groups.txt")
+    cfg.finish_time_file = str(tmp_path / "finish.txt")
+    cfg.group_protocol_file = str(tmp_path / "grp.html")
+    cfg.absolute_protocol_file = str(tmp_path / "abs.html")
+    cfg.use_interface_logger = cfg.use_file_logger = False
+    cfg.minimal_time_for_lap = 120
+    cfg.publish_delay_minutes = 30
+    log: list[str] = []
+    worker = _GenerateWorker(cfg)
+    worker.log_message.connect(log.append)
+    worker.run()
+    assert any("held back by the delay" in line for line in log)
+    assert not any("passes to the kept mark" in line for line in log)
+    cfg.publish_delay_minutes = 0
+    log.clear()
+    worker = _GenerateWorker(cfg)
+    worker.log_message.connect(log.append)
+    worker.run()
+    assert any("passes to the kept mark" in line for line in log)
