@@ -24,7 +24,9 @@
 4. **The run writes no input file** (R4): a stream with no file and a folder the referee made: the devices' lines
    are read, and no file appears.
 5. **Tracks alone** (US2): the online judge's streams only, Custom Start: protocols as from a chronometer's files;
-   a missed control point reads `UNKNOWN`.
+   a missed control point reads `UNKNOWN`. Custom Start from tracks alone needs the course's start and finish on one
+   gate: the site writes a start gate's crossings into the finish stream only then (its FR-024, R7); with separate
+   gates the start gate gives group starts.
 6. **Groups' starts** (US3): a chronometer and the online judge start group M40 four seconds apart: the
    chronometer's start is the group's.
 7. **A track's time marked** (US4) -- in the document the cell's `text` stays a plain time, the sign in its `sub`,

@@ -54,7 +54,8 @@ Facts about the program are from its code on 2026-12-14 (main fe33b3b).
   theirs -- a main chronometer and its backup would break Number of Tries' pairing of a start and a finish --, and
   a stream that has only a folder gives them nothing, said once. The heat list Eliminator Finals write for the
   chronometer is made from every mark: the delay holds back what is published, not the next round -- the brackets
-  are built twice, from every mark for the heat list and from what the delay leaves for what is published.
+  are built twice, from every mark for the heat list and from what the delay leaves for what is published -- the
+  log keeping the published build's lines alone.
 
 ## R3. Where a source's device and priority live, without the site
 
@@ -101,7 +102,8 @@ where the referee chose to download or merge into it).
    its priorities are not applied, every mark kept as at equal priorities: a device that failed is never raised
    above the others, and no stream is emptied by it. A sub-folder with no sidecar is one device at the default
    priority (a WARNING) when it holds one data file: the `.txt` file every other file there is a side file of
-   (`side_file`'s `<S>.<kind>.<ending>`, an older chronometer's chip reads and beam breaks beside its results).
+   (`side_file`'s `<S>.<kind>.<ending>`, an older chronometer's chip reads and beam breaks beside its results); with
+   two such files it cannot be read (the ERROR above).
 
 So a stream with no folder is read as today, a fetched stream is read in the file's order whatever its devices,
 and a line the referee changed in the file stays so.
@@ -134,8 +136,10 @@ and a line the referee changed in the file stays so.
   recent crossing (SC-005). The HTML shows the time followed by ` *`; the document keeps the cell's `text` a plain
   time -- CupProtocolGenerator parses it as one -- and carries the sign in the cell's `sub`, as a plain string and
   its first line, so the sub's limit of ten lines (`_fit_lines`) never folds it into a joined line. Under the table,
-  "* the time is taken from the rider's track" in the protocol's language; an event timed by the online judge alone
-  shows no sign and one line saying its times come from tracks. Each crossing so marked is a line of the run's log
+  "* the time is taken from the rider's track" in the protocol's language; an event timed by the online judge alone --
+  every crossing mark of the run the judge's, group starts aside -- shows no sign and one line saying its times come
+  from tracks. A source times a point by its crossing marks: a mark that is only a `DSQ` is a decision and times
+  nothing, here and in R11. Each crossing so marked is a line of the run's log
   too, naming the rider, the point and the time (FR-007, US4 scenario 1).
 - **A time of two crossings** -- a lap, a control point's segment, a Custom Start result -- is marked when either
   of them is the online judge's under that rule. A group's start taken from the online judge's line, where
@@ -180,7 +184,9 @@ and a line the referee changed in the file stays so.
      marks at the line are two laps then, as today); `DSQ` marks stay, but while a rider has a hidden latest gate
      every reason of his DSQ is printed without its point ("CP n: ..." would tell where he is or has got to);
   4. and calculates again.
-  A finished rider keeps every mark the delay leaves (FR-012). With a rider who passed point 1 an hour ago, point 2
+  A finished rider keeps every mark the delay leaves up to his finish, and his marks after it are left out while the
+  guard is on (FR-012: "everything of his up to the finish") -- a pulled rider's phone crossing CP1 as he rides on
+  fills no split. With a rider who passed point 1 an hour ago, point 2
   forty minutes ago and point 3 ten minutes ago, and a delay of thirty: point 3 is held back by the delay, point 2
   is the latest of what is left and is set aside, point 1 is shown (spec, US6 scenario 3). No gate appears the
   moment a rider crosses the next one: what the run shows changes only as the delay releases marks (SC-005).
@@ -202,7 +208,9 @@ and a line the referee changed in the file stays so.
   the local `lines.txt` the server no longer has (the only copy after a Merge+Remove) --; one with two pairs is an
   ERROR (R4 rule 4) and is not copied. The stream's action handles them as the stream's file: "Download" makes the
   `ftp-` sub-folders the server's, removing those the server no longer has -- all of them when a listing of the
-  server's folder succeeded and shows no `X.sources/`; a listing refused leaves them and is an ERROR --; "Merge"
+  server's folder succeeded and shows no `X.sources/`; a listing refused leaves them and is an ERROR; a sub-folder a
+  Merge+Remove wrote into is marked (`kept.txt` in it) and never removed by a Download, its lines being the only
+  copy, until the referee removes it --; "Merge"
   adds the server's lines to the local data file of the same sub-folder and replaces its sidecar with the server's
   (a sidecar is never merged line by line); "Merge+Remove" also deletes the server's data files once the local ones
   are written, leaving their sidecars, so the next data file there is paired. A server sub-folder with a data file
@@ -214,7 +222,9 @@ and a line the referee changed in the file stays so.
 ## R10. Settings
 
 - **Decision**: two new tags appended after the last tag of `fpg_info.txt` (`MergeByID` today; constitution
-  III): `PublishDelayMinutes` (a whole number, 0 for none) and `HideLatestGate` (0 or 1). On the HTTP tab,
+  III): `PublishDelayMinutes` (a whole number, 0 for none) and `HideLatestGate` (0 or 1), both reset to their
+  defaults before a race's settings are loaded, as `DisableDNS` and `MergeByID` are, so an older file never keeps
+  the last race's delay. On the HTTP tab,
   beside the live statistics, with a line saying that they hold back the protocols and the statistics alike and
   that a final run is made with neither.
 
