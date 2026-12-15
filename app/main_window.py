@@ -108,6 +108,7 @@ from app.sources import (
     choose_crossings,
     choose_group_starts,
     crossing_marks,
+    disagreements,
     group_starts,
     mark_track_times,
     read_stream,
@@ -831,7 +832,7 @@ class _GenerateWorker(QThread):
         )
         log.extend(read.log)
         where = "finish" if point == 0 else f"CP {point}"
-        return Crossings(where, crossing_marks(read), read.priorities)
+        return Crossings(where, crossing_marks(read), read.priorities, read.added)
 
     def _read_crossings(
         self,
@@ -860,7 +861,8 @@ class _GenerateWorker(QThread):
         kept, block = choose_crossings(
             start_list, streams, cfg.minimal_time_for_lap, tries, starts_differ
         )
-        log.extend(starts_block + block)
+        window = cfg.minimal_time_for_lap
+        log.extend(starts_block + block + disagreements(streams, start_list, window))
         return kept[0], kept[1:], streams
 
     def run(self) -> None:

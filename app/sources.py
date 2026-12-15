@@ -295,6 +295,8 @@ class StreamLines:
     #: False when a sub-folder or a sidecar could not be read (R4 rule 4).
     priorities: bool = True
     log: list[str] = field(default_factory=list)
+    #: The indices of the lines a device adds after the file's (R4 rule 2).
+    added: set[int] = field(default_factory=set)
 
     def add(self, line: str, source: Source | None) -> None:
         self.lines.append(line)
@@ -443,6 +445,7 @@ def read_stream(
         return out
     for device in adding:
         for line in device.lines:
+            out.added.add(len(out.lines))
             out.add(line, device.source)
     return out
 
@@ -649,6 +652,8 @@ class Crossings:
     where: str
     marks: list[FinishCompetitorElement]
     applied: bool = True
+    #: The marks a device added after the file's lines (R4 rule 2), by index.
+    added: set[int] = field(default_factory=set)
 
 
 def choose_crossings(
@@ -838,3 +843,124 @@ def mark_track_times(
 
 def _judge_id(device_id: str) -> bool:
     return device_id == ONLINE_JUDGE
+
+
+def _span(moments: list[float]) -> tuple[float, float]:
+    return min(moments), max(moments)
+
+
+def _device_crossings(
+    stream: Crossings, keys: dict[str, str]
+) -> dict[Source, dict[str, list[float]]]:
+    """Each device's crossing moments at the point, by rider (R11)."""
+    crossings: dict[Source, dict[str, list[float]]] = {}
+    for mark in stream.marks:
+        if mark.is_dsq or mark.source is None or mark.source.origin == ORIGIN_FILE:
+            continue
+        rider = keys.get(mark.competitor_id, mark.competitor_id)
+        crossings.setdefault(mark.source, {}).setdefault(rider, []).append(mark.seconds)
+    return crossings
+
+
+def _missing(
+    rider: str, where: str, pair: tuple[Source, Source], moments: tuple, window: float
+) -> list[str]:
+    """Crossings of the first source the second, timing then, has no mark near."""
+    ours, theirs, span = moments
+    lines = []
+    for moment in sorted(ours):
+        if not span[0] <= moment <= span[1]:
+            continue
+        if any(abs(moment - other) < window for other in theirs):
+            continue
+        lines.append(
+            f"WARNING: {rider} at {where}: {pair[0].label()} has a crossing at "
+            f"{_clock(moment)} that {pair[1].label()} has not"
+        )
+    return lines
+
+
+def _counted(
+    rider: str, where: str, pair: tuple[Source, Source], moments: tuple
+) -> list[str]:
+    """With no window no two marks are one crossing: the counts are compared."""
+    ours, theirs, span_a, span_b = moments
+    low, high = max(span_a[0], span_b[0]), min(span_a[1], span_b[1])
+    count_a = sum(low <= t <= high for t in ours)
+    count_b = sum(low <= t <= high for t in theirs)
+    if count_a == count_b:
+        return []
+    return [
+        f"WARNING: {rider} at {where}: {pair[0].label()} has {count_a} crossing(s), "
+        f"{pair[1].label()} has {count_b}"
+    ]
+
+
+def _pairs(stream: Crossings, keys: dict[str, str], window: float) -> list[str]:
+    devices = _device_crossings(stream, keys)
+    spans = {
+        source: _span([t for ts in riders.values() for t in ts])
+        for source, riders in devices.items()
+    }
+    lines: list[str] = []
+    order = sorted(devices, key=lambda source: (source.priority, source.device_id))
+    for a_index, a in enumerate(order):
+        for b in order[a_index + 1 :]:
+            riders = sorted(set(devices[a]) | set(devices[b]))
+            for rider in riders:
+                ours, theirs = devices[a].get(rider, []), devices[b].get(rider, [])
+                if window <= 0:
+                    moments = (ours, theirs, spans[a], spans[b])
+                    lines += _counted(rider, stream.where, (a, b), moments)
+                    continue
+                lines += _missing(
+                    rider, stream.where, (a, b), (ours, theirs, spans[b]), window
+                )
+                lines += _missing(
+                    rider, stream.where, (b, a), (theirs, ours, spans[a]), window
+                )
+    return lines
+
+
+def _added_lines(stream: Crossings, keys: dict[str, str], window: float) -> list[str]:
+    """A line a device adds that the file lacks: the file missed it (R11)."""
+    own: dict[str, list[float]] = {}
+    for mark in stream.marks:
+        if mark.source is not None and mark.source.origin == ORIGIN_FILE:
+            if not mark.is_dsq:
+                rider = keys.get(mark.competitor_id, mark.competitor_id)
+                own.setdefault(rider, []).append(mark.seconds)
+    lines = []
+    for index in sorted(stream.added):
+        mark = stream.marks[index]
+        if mark.is_dsq or mark.source is None:
+            continue
+        rider = keys.get(mark.competitor_id, mark.competitor_id)
+        if window > 0 and any(
+            abs(mark.seconds - t) < window for t in own.get(rider, [])
+        ):
+            continue
+        lines.append(
+            f"WARNING: the file has no mark of {rider} at {stream.where} near "
+            f"{_clock(mark.seconds)}; {mark.source.label()} has"
+        )
+    return lines
+
+
+def disagreements(
+    streams: list[Crossings], start_list: list[StartProtocolElement], window: float
+) -> list[str]:
+    """Where the sources timing a point disagree, as one block of WARNINGs (R11).
+
+    For each rider, point and pair of devices timing it -- each from its first to
+    its last mark there -- a crossing of one with no mark of the other within
+    ``window``; with no window, counts that differ. Worked out on every mark read,
+    kept and set aside alike. The stream file's own lines are no device and are
+    compared with none, but a line a device adds that the file lacks is said.
+    """
+    keys = _rider_keys(start_list)
+    lines: list[str] = []
+    for stream in streams:
+        lines += _pairs(stream, keys, window)
+        lines += _added_lines(stream, keys, window)
+    return lines
