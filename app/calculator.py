@@ -326,6 +326,7 @@ def calculate_protocol(  # noqa: C901
                     and fe.seconds > fp.cross_line_times[0]
                 ):
                     _finish_count += 1
+                    fp.finish_moment = min(fp.finish_moment, fe.seconds)
                     if _finish_count > 1:
                         log.append(
                             f"WARNING: {fp.competitor_id} has multiple finish marks"
@@ -431,6 +432,8 @@ def calculate_protocol(  # noqa: C901
                 )
             prev_cross = next_cross
             marked.append(next_cross)
+        if fp.n_laps_finished == fp.n_laps and fp.n_laps > 0:
+            fp.finish_moment = min(fp.finish_moment, prev_cross)
 
         # --- Spiridonov ---
         if cfg.use_spiridonov_coefficients():

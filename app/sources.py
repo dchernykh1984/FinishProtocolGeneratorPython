@@ -10,8 +10,10 @@ before, its marks with no source, and nothing here changes its run.
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 import shutil
+import time
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
@@ -20,6 +22,7 @@ from typing import Protocol
 
 from app.models import (
     DEFAULT_PRIORITY,
+    INF,
     ONLINE_JUDGE,
     FinishCompetitorElement,
     FinishProtocolElement,
@@ -964,3 +967,159 @@ def disagreements(
         lines += _pairs(stream, keys, window)
         lines += _added_lines(stream, keys, window)
     return lines
+
+
+#: A mark's seconds below a day have no day: an older file, a line typed by hand.
+_ONE_DAY = 86400.0
+
+
+def standard_utc(seconds: float) -> float:
+    """A mark's moment in UTC, its time read as this computer's standard time (R7).
+
+    The zone's offset without the summer hour: no hour happens twice or is skipped,
+    so the delay is the same before and after summer time ends. A mark written in
+    summer wall time is held back up to an hour longer, never released early.
+    """
+    return seconds + time.timezone
+
+
+def hold_back(
+    streams: list[Crossings], minutes: int, now: float
+) -> tuple[list[Crossings], list[str]]:
+    """Each stream's marks earlier than ``now`` less the delay, both in UTC (R7).
+
+    ``DSQ`` marks too: a judge's mark says where a rider was. A mark with no day
+    cannot be placed in time and is held back, named in the log; the rest held
+    back are counted a stream.
+    """
+    cutoff = now - minutes * 60
+    kept_streams: list[Crossings] = []
+    log: list[str] = []
+    for stream in streams:
+        kept: list[FinishCompetitorElement] = []
+        held = 0
+        for mark in stream.marks:
+            if mark.seconds < _ONE_DAY:
+                log.append(
+                    f"WARNING: {mark.competitor_id} at {stream.where}: a mark with no "
+                    f"day ({_clock(mark.seconds)}) cannot be placed in time and is "
+                    "held back"
+                )
+            elif standard_utc(mark.seconds) < cutoff:
+                kept.append(mark)
+            else:
+                held += 1
+        if held:
+            log.append(
+                f"INFO: {stream.where}: {held} mark(s) of the last {minutes} "
+                "minute(s) held back by the delay"
+            )
+        kept_streams.append(Crossings(stream.where, kept, stream.applied))
+    return kept_streams, log
+
+
+@dataclass(frozen=True)
+class Cut:
+    """A stretch of a rider's marks a run leaves out (R8): at one point, or every."""
+
+    rider: str
+    point: int | None
+    after: float
+    until: float
+
+    def takes(self, rider: str, point: int, mark: FinishCompetitorElement) -> bool:
+        return (
+            rider == self.rider
+            and (self.point is None or point == self.point)
+            and not mark.is_dsq
+            and self.after < mark.seconds <= self.until
+        )
+
+
+def _rider_marks(
+    fp: FinishProtocolElement, streams: list[list[FinishCompetitorElement]]
+) -> list[tuple[float, int]]:
+    return [
+        (mark.seconds, point)
+        for point, marks in enumerate(streams)
+        for mark in marks
+        if not mark.is_dsq and fp.is_same_competitor(mark)
+    ]
+
+
+def _latest_cut(
+    fp: FinishProtocolElement,
+    streams: list[list[FinishCompetitorElement]],
+    window: float,
+) -> Cut | None:
+    """A riding rider's latest gate: the point of his latest crossing, all of it."""
+    moments = _rider_marks(fp, streams)
+    if not moments:
+        return None
+    latest, point = max(moments)
+    if point == 0:
+        # Every mark within "Minimal lap time" of the latest; with none, it alone.
+        after = latest - window if window > 0 else math.nextafter(latest, -math.inf)
+        return Cut(fp.competitor_id, 0, after, latest)
+    # At a control point, every mark of his there since his last finish crossing.
+    before = [t for t, p in moments if p == 0 and t < latest]
+    return Cut(fp.competitor_id, point, max(before, default=-math.inf), latest)
+
+
+def latest_gate_cuts(
+    first: list[FinishProtocolElement],
+    streams: list[list[FinishCompetitorElement]],
+    window: float,
+) -> tuple[list[Cut], set[str]]:
+    """What "do not show a rider's latest gate" leaves out (R8).
+
+    ``first`` is a calculation on the marks the delay left, with "Disable DNF" off,
+    to learn who has finished. A finished rider loses his marks after his finish; a
+    rider still riding his latest gate. Returns the cuts and the riders still riding
+    whose latest gate is hidden.
+    """
+    cuts: list[Cut] = []
+    hidden: set[str] = set()
+    for fp in first:
+        if fp.finished and fp.finish_moment < INF:
+            cuts.append(Cut(fp.competitor_id, None, fp.finish_moment, math.inf))
+        elif not fp.finished:
+            cut = _latest_cut(fp, streams, window)
+            if cut is not None:
+                cuts.append(cut)
+                hidden.add(fp.competitor_id)
+    return cuts, hidden
+
+
+def apply_cuts(
+    streams: list[Crossings], cuts: list[Cut], start_list: list[StartProtocolElement]
+) -> list[Crossings]:
+    """The streams less every mark a cut takes; ``DSQ`` marks always stay."""
+    keys = _rider_keys(start_list)
+    out = []
+    for point, stream in enumerate(streams):
+        kept = [
+            mark
+            for mark in stream.marks
+            if not any(
+                cut.takes(keys.get(mark.competitor_id, mark.competitor_id), point, mark)
+                for cut in cuts
+            )
+        ]
+        out.append(Crossings(stream.where, kept, stream.applied))
+    return out
+
+
+def reasons_without_points(
+    protocol: list[FinishProtocolElement], hidden: set[str]
+) -> None:
+    """A hidden rider's DSQ reasons without their point: it would tell where he is."""
+    for fp in protocol:
+        if fp.competitor_id not in hidden:
+            continue
+        reasons: list[str] = []
+        for entry in fp.dsq_reasons:
+            reason = entry.partition(": ")[2] or entry
+            if reason not in reasons:
+                reasons.append(reason)
+        fp.dsq_reasons = reasons
