@@ -497,10 +497,14 @@ def test_with_no_window_the_counts_are_compared():
     ]
 
 
-def test_the_files_own_lines_are_compared_with_no_device(tmp_path):
+@pytest.mark.parametrize("own_sidecar", [False, True])
+def test_the_files_own_lines_are_compared_with_no_device(tmp_path, own_sidecar):
     from app.sources import Crossings, disagreements
 
     file = _write(tmp_path / "finish.txt", "7#0 10:00:00.000#nextLap#")
+    if own_sidecar:
+        # The file's lines are its own even when its sidecar names their device.
+        _sidecar(tmp_path, "finish.source.txt", "main", 10)
     folder = sources_dir(file)
     _write(
         folder / "backup" / "results.txt",

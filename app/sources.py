@@ -926,13 +926,17 @@ def _pairs(stream: Crossings, keys: dict[str, str], window: float) -> list[str]:
 
 
 def _added_lines(stream: Crossings, keys: dict[str, str], window: float) -> list[str]:
-    """A line a device adds that the file lacks: the file missed it (R11)."""
+    """A line a device adds that the file lacks: the file missed it (R11).
+
+    The file's lines are every mark no device added, whoever each is of: a file with
+    its own sidecar, or lines a device holds too, are the file's all the same.
+    """
+    added = set(stream.added)
     own: dict[str, list[float]] = {}
-    for mark in stream.marks:
-        if mark.source is not None and mark.source.origin == ORIGIN_FILE:
-            if not mark.is_dsq:
-                rider = keys.get(mark.competitor_id, mark.competitor_id)
-                own.setdefault(rider, []).append(mark.seconds)
+    for index, mark in enumerate(stream.marks):
+        if index not in added and not mark.is_dsq:
+            rider = keys.get(mark.competitor_id, mark.competitor_id)
+            own.setdefault(rider, []).append(mark.seconds)
     lines = []
     for index in sorted(stream.added):
         mark = stream.marks[index]
