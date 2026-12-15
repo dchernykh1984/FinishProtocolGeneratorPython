@@ -782,6 +782,18 @@ def load_config_file(path: str) -> dict[str, str]:  # noqa: C901
         v = nxt()
         if v is not None:
             result["merge_by_id"] = v
+        tok = nxt()
+
+    if tok == "PublishDelayMinutes":
+        v = nxt()
+        if v is not None:
+            result["publish_delay_minutes"] = v
+        tok = nxt()
+
+    if tok == "HideLatestGate":
+        v = nxt()
+        if v is not None:
+            result["hide_latest_gate"] = v
 
     return result
 
