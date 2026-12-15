@@ -24,6 +24,12 @@ does not guess. A run always builds its protocols from the local files
   with its `items` -- the lines that device uploaded -- and the lines are joined in the order
   the site lists the devices. `remote-points` lists `points`, each a `point_number` with its
   `items`.
+- Each device also carries its `device_id` and its `priority` (1-99; 50 when the site names none;
+  anything else refuses the answer), a control point's devices too. A fetch writes each device's
+  lines and a sidecar naming its id, priority, stream and point into
+  `X.sources/site-<safe id>-<8 hex>/` (`lines.txt`, `lines.source.txt`), each file in one step,
+  then the stream's file, then removes the `site-` sub-folders of devices the site no longer
+  lists; any other sub-folder is the referee's and is left ([files.md](files.md)).
 - The lines replace the stream's local file, in UTF-8 with a line break after each. Point n goes
   to `<control point folder>/results_<n>.txt` for n = 1 .. the control point count, a point the
   site does not list as an empty file; with no count or no folder the points are skipped. A
@@ -92,6 +98,15 @@ does not guess. A run always builds its protocols from the local files
   local copies, by the whole line or, for the start list with "Merge by competitor number (ID)
   only", by the number. "Merge+Remove" also deletes the remote file once the local one is
   written.
+- For the group times, the finish times and each control point, before the stream's file: the
+  server's `X.source.txt` replaces the local one (or the local one goes when the server's folder,
+  listed, has none), and each sub-folder of the server's `X.sources/` is kept as
+  `X.sources/ftp-<safe name>-<8 hex>/`, its pair as `lines.txt` and `lines.source.txt`.
+  "Download" replaces a device's lines and drops the `ftp-` sub-folders the server no longer has,
+  but one a "Merge+Remove" wrote into (`lines.kept.txt` in it); "Merge" adds the server's lines
+  to the device's and replaces its sidecar; "Merge+Remove" also deletes the server's data file,
+  leaving its sidecar. A listing refused, a file that cannot be downloaded, a server sub-folder
+  with two pairs: an ERROR, and the local copies stay.
 - Downloads run before a run, or alone with the FTP tab's "Download" button. After a run the
   group protocol, and the absolute one except in Eliminator Finals, are uploaded when their
   switches are on.

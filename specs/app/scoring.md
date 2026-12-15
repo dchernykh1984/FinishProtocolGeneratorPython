@@ -15,6 +15,21 @@ why, this file does not guess. Eliminator Finals is scored its own way:
 | Number of Tries | Each attempt's own start mark | Attempts counted, then their summed time |
 | Eliminator Finals | His heat's start | His place in the finals ladder |
 
+## Sources with priorities
+
+Before the calculation, of every stream with devices ([files.md](files.md)): a rider's marks at one
+point -- his number or his stage line's -- that are not `DSQ` fall into crossings, a mark and every
+later one within "Minimal lap time" of that first mark. Of a crossing whose marks come from
+sources of different priorities, every mark of the smallest number is kept and each other is a
+WARNING naming the number, the point, both times and both sources; a `finish` of a mark set aside
+passes to the earliest kept mark, a penalty to the earliest kept mark of its number unless that
+one has its own (each said). Of a group's starts from different priorities the smallest number's
+are kept, the others a WARNING. With "Minimal lap time" empty, sources of one priority, or a
+stream whose devices could not all be read, nothing is set aside: today's run and checks. The
+WARNINGs come as one block. Number of Tries and Eliminator Finals read the file alone, say once
+which devices' added lines they leave out, and say once that the priorities are not applied where
+the sources differ.
+
 ## Laps
 
 Mass/Splitted, its Spiridonov variant and Custom Start:

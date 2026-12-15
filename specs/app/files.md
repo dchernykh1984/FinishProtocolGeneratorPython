@@ -58,6 +58,20 @@ them is ignored.
   counts as a crossing of the line ([scoring.md](scoring.md)).
 - Control points: with "Control points" N > 0 and a "Path prefix" folder, point n is read from
   `<folder>/results_<n>.txt`, n = 1..N, in the same format.
+- Who made each mark (specs/002-source-priorities): beside a stream's file `X.txt` -- the finish
+  file, the group times file, `results_<n>.txt` -- a folder `X.sources/` may hold a sub-folder a
+  timing device, each with the device's file of lines and its sidecar `<S>.source.txt`
+  (`device_id`, `priority` 1-99, a smaller number the more trusted, `stream`, `point`); a sidecar
+  `X.source.txt` beside the file names the device writing it. The file stays the stream's list:
+  each of its lines is of the first device (by sub-folder name) whose file holds it, else of the
+  file's own sidecar's device, else of the file at priority 50; a device none of whose lines is in
+  the file adds all of them after the file's (not a fetch's `site-` sub-folders, nor `ftp-` ones
+  while the stream comes from the site); with no file every device's lines are read. A sub-folder
+  that cannot be read -- two pairs, a sidecar with a value it cannot read, two data files and no
+  sidecar -- is an ERROR, and that stream is read without priorities. A sub-folder with one data
+  file and no sidecar is a device at 50 (WARNING); a device of another stream is an ERROR and is
+  not read; one naming another point is read as the folder's (WARNING). A stream with neither
+  folder nor sidecar is read as before.
 - The start check list, when "Use start check list" is ticked, is a file of the same format. A
   positional race info file does not store its path: loading one that has the check list on
   sets `temp/results_start.txt`, where the C++ generator kept it.
