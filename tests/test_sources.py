@@ -436,3 +436,92 @@ def test_a_fetch_with_no_devices_leaves_no_empty_folder(tmp_path):
     write_fetched(str(file), [], "groups")
     assert file.read_text(encoding="utf-8") == ""
     assert not sources_dir(file).exists()
+
+
+# --- disagreements (R11) -------------------------------------------------------
+
+
+def _at(number: str, seconds: float, source: Source):
+    return FinishCompetitorElement(number, seconds, "nextLap", source=source)
+
+
+CHIPS = Source("chips", 30, "site")
+JUDGE = Source("online-judge", 90, "site")
+
+
+def test_each_crossing_one_source_has_and_the_other_not_is_said():
+    from app.sources import Crossings, disagreements
+
+    marks = [
+        _at("7", 100.0, CHIPS),
+        _at("7", 100.5, JUDGE),
+        _at("7", 400.0, JUDGE),  # the chips missed lap 2
+        _at("7", 700.0, CHIPS),  # the judge missed lap 3
+        _at("7", 700.2, CHIPS),
+        _at("8", 1000.0, CHIPS),
+        _at("8", 1000.1, JUDGE),
+    ]
+    lines = disagreements([Crossings("finish", marks)], [_rider("7")], 30.0)
+    assert len(lines) == 3
+    assert any("chips" in line and "has a crossing" in line for line in lines)
+    assert (
+        sum("online-judge (priority 90) has a crossing" in line for line in lines) == 1
+    )
+
+
+def test_a_source_switched_on_late_is_compared_from_when_it_began():
+    from app.sources import Crossings, disagreements
+
+    marks = [
+        _at("7", 100.0, CHIPS),
+        _at("7", 500.0, CHIPS),
+        _at("7", 500.3, JUDGE),
+    ]
+    assert disagreements([Crossings("finish", marks)], [], 30.0) == []
+
+
+def test_with_no_window_the_counts_are_compared():
+    from app.sources import Crossings, disagreements
+
+    marks = [
+        _at("7", 100.0, CHIPS),
+        _at("7", 500.0, CHIPS),
+        _at("7", 100.0, JUDGE),
+        _at("7", 300.0, JUDGE),
+        _at("7", 500.0, JUDGE),
+    ]
+    lines = disagreements([Crossings("CP 1", marks)], [], 0.0)
+    assert lines == [
+        "WARNING: 7 at CP 1: chips (priority 30) has 2 crossing(s), "
+        "online-judge (priority 90) has 3"
+    ]
+
+
+def test_the_files_own_lines_are_compared_with_no_device(tmp_path):
+    from app.sources import Crossings, disagreements
+
+    file = _write(tmp_path / "finish.txt", "7#0 10:00:00.000#nextLap#")
+    folder = sources_dir(file)
+    _write(
+        folder / "backup" / "results.txt",
+        "7#0 10:00:00.200#nextLap#",
+        "9#0 10:05:02.000#nextLap#",
+    )
+    _sidecar(folder / "backup", "results.source.txt", "backup", 20)
+    read = read_stream(str(file), "crossings", 0)
+    stream = Crossings("finish", crossing_marks(read), read.priorities, read.added)
+    lines = disagreements([stream], [], 30.0)
+    assert lines == [
+        "WARNING: the file has no mark of 9 at finish near 10:05:02.000; "
+        "backup (priority 20) has"
+    ]
+
+
+def test_a_dsq_times_nothing():
+    from app.sources import Crossings, disagreements
+
+    marks = [
+        _at("7", 100.0, CHIPS),
+        FinishCompetitorElement("7", 900.0, "DSQ", source=JUDGE),
+    ]
+    assert disagreements([Crossings("finish", marks)], [], 30.0) == []
