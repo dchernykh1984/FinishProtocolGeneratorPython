@@ -154,7 +154,9 @@ and a line the referee changed in the file stays so.
 
 - **Decision**: a setting in whole minutes, none by default. A run with it keeps only the crossing streams' marks
   -- of the finish line and the control points, `DSQ` marks too, as a judge's mark says where a rider was --
-  whose moment is earlier than now less the delay, both in UTC. Group starts are not held back: a start says
+  whose moment is earlier than now less the delay, both in UTC, before the choice by priority (R2): a run
+  publishes what one at now less the delay would have, so a `finish` set aside within the delay passes to no
+  kept mark yet (code review, cycle 3). Group starts are not held back: a start says
   nothing of where a rider is -- but for Eliminator Finals' heats, whose starts are held back with their marks in
   what is published, so a heat ridden within the delay reads as not ridden yet, not as a heat of DNFs.
 - **A mark's moment**: a mark's `D H:M:S.mmm` is read as the computer's local standard time -- its zone's offset

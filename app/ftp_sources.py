@@ -109,7 +109,10 @@ class _Sync:
         except SourceError as exc:
             self.error(f"{remote} cannot be read ({exc}); it is not copied")
             return
-        if sidecar is not None:
+        if sidecar is None:
+            # Gone with the server's, as the stream's own: R4 rule 4 reads it at 50.
+            (local / SIDECAR_NAME).unlink(missing_ok=True)
+        else:
             lines = self.read(f"{remote}/{sidecar}")
             if lines is None:
                 return
