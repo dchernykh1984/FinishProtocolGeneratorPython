@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import replace
 from pathlib import Path
 
@@ -107,13 +108,17 @@ from app.sources import (
     STREAM_GROUPS,
     Crossings,
     StreamLines,
+    apply_cuts,
     choose_crossings,
     choose_group_starts,
     crossing_marks,
     disagreements,
     group_starts,
+    hold_back,
+    latest_gate_cuts,
     mark_track_times,
     read_stream,
+    reasons_without_points,
     several_priorities,
     write_fetched,
 )
@@ -865,7 +870,88 @@ class _GenerateWorker(QThread):
         )
         window = cfg.minimal_time_for_lap
         log.extend(starts_block + block + disagreements(streams, start_list, window))
+        if cfg.publish_delay_minutes > 0:
+            now = time.time()
+            delay = cfg.publish_delay_minutes
+            chosen = [Crossings(s.where, k) for s, k in zip(streams, kept, strict=True)]
+            chosen, held = hold_back(chosen, delay, now)
+            log.extend(held)
+            streams, _ = hold_back(streams, delay, now)
+            kept = [stream.marks for stream in chosen]
         return kept[0], kept[1:], streams
+
+    def _read_groups(
+        self, cfg: RaceConfig, start_list: list, log: list[str]
+    ) -> tuple[list[GroupStartElement], list[GroupStartElement], list[str]]:
+        """The groups' starts a run uses, those read, and the WARNINGs of the choice.
+
+        A group of the start list with no line gets one with no time, as before.
+        """
+        self.log_message.emit("Reading group times...")
+        tries = cfg.is_number_of_tries()
+        groups_read = read_stream(
+            cfg.group_time_file,
+            STREAM_GROUPS,
+            from_site=cfg.group_times_source == TIMING_SOURCE_SITE,
+            file_only=tries,
+        )
+        log.extend(groups_read.log)
+        read_starts = group_starts(groups_read)
+        group_list = list(read_starts)
+        block: list[str] = []
+        if not tries:
+            group_list, block = choose_group_starts(read_starts, groups_read.priorities)
+        report_repeated_groups(group_list, log)
+        known = {gs.group_id for gs in group_list}
+        for s in start_list:
+            if s.group_id not in known:
+                known.add(s.group_id)
+                group_list.append(GroupStartElement(group_id=s.group_id, seconds=0.0))
+        self.log_message.emit(f"  {len(group_list)} groups loaded")
+        return group_list, read_starts, block
+
+    def _hide_latest(
+        self,
+        cfg: RaceConfig,
+        lists: tuple[list, list, list],
+        kept: list[list],
+        streams: list[Crossings],
+        log: list[str],
+    ) -> tuple[list, list[list], list[Crossings], set[str]]:
+        """ "Do not show a rider's latest gate" (R8), after the delay.
+
+        A first calculation, its log not kept and "Disable DNF" off, says who has
+        finished; each rider still riding loses his latest gate, a finished one his
+        marks after his finish -- the marks the priorities set aside too, so the
+        signs of R6 tell of nothing held back.
+        """
+        if cfg.is_number_of_tries():
+            log.append(
+                "WARNING: Number of Tries does not hide a rider's latest gate: its "
+                "crossings are attempts, not gates on a course"
+            )
+            return kept[0], kept[1:], streams, set()
+        start_list, group_list, start_check_list = lists
+        first = calculate_protocol(
+            start_list,
+            group_list,
+            kept[0],
+            kept[1:],
+            start_check_list,
+            replace(cfg, disable_dnf=False),
+            [],
+        )
+        cuts, hidden = latest_gate_cuts(first, kept, cfg.minimal_time_for_lap)
+        chosen = [Crossings(s.where, k) for s, k in zip(streams, kept, strict=True)]
+        chosen = apply_cuts(chosen, cuts, start_list)
+        if hidden:
+            log.append(
+                f"INFO: the latest gate of {len(hidden)} rider(s) still riding is "
+                "not shown"
+            )
+        streams = apply_cuts(streams, cuts, start_list)
+        marks = [stream.marks for stream in chosen]
+        return marks[0], marks[1:], streams, hidden
 
     def run(self) -> None:
         cfg = self._cfg
@@ -883,32 +969,7 @@ class _GenerateWorker(QThread):
             )
             self.log_message.emit(f"  {len(start_list)} competitors loaded")
 
-            self.log_message.emit("Reading group times...")
-            tries = "Number of Tries" if cfg.is_number_of_tries() else ""
-            groups_read = read_stream(
-                cfg.group_time_file,
-                STREAM_GROUPS,
-                from_site=cfg.group_times_source == TIMING_SOURCE_SITE,
-                file_only=bool(tries),
-            )
-            log.extend(groups_read.log)
-            read_starts = group_starts(groups_read)
-            group_list = read_starts
-            block: list[str] = []
-            if not tries:
-                group_list, block = choose_group_starts(
-                    read_starts, groups_read.priorities
-                )
-            report_repeated_groups(group_list, log)
-            known_group_ids = {gs.group_id for gs in group_list}
-            seen_extra: set[str] = set()
-            for s in start_list:
-                if s.group_id not in known_group_ids and s.group_id not in seen_extra:
-                    seen_extra.add(s.group_id)
-                    group_list.append(
-                        GroupStartElement(group_id=s.group_id, seconds=0.0)
-                    )
-            self.log_message.emit(f"  {len(group_list)} groups loaded")
+            group_list, read_starts, block = self._read_groups(cfg, start_list, log)
             # Emitted here rather than at the end so the start board still refreshes
             # when a later step fails: both files it needs have just been read.
             self.time_trial_ready.emit(build_start_entries(start_list, group_list))
@@ -923,6 +984,15 @@ class _GenerateWorker(QThread):
                 start_check_list = read_finish_times(cfg.start_check_list_file)
                 self.log_message.emit(f"  {len(start_check_list)} check records")
 
+            hidden: set[str] = set()
+            if cfg.hide_latest_gate:
+                finish_list, remote_points, streams, hidden = self._hide_latest(
+                    cfg,
+                    (start_list, group_list, start_check_list),
+                    [finish_list, *remote_points],
+                    streams,
+                    log,
+                )
             self.log_message.emit("Calculating protocol...")
             protocol = calculate_protocol(
                 start_list,
@@ -933,6 +1003,7 @@ class _GenerateWorker(QThread):
                 cfg,
                 log,
             )
+            reasons_without_points(protocol, hidden)
             if not cfg.is_number_of_tries():
                 log.extend(
                     mark_track_times(

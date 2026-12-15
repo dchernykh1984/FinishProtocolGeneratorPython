@@ -366,6 +366,9 @@ class FinishProtocolElement:
         self.cross_track: list[bool] = [False] * sz
         # The run was timed by the online judge alone: its times are all tracks'.
         self.judge_alone = False
+        # When he finished, as marked: his last lap's crossing or a finish mark after
+        # his start, whichever came first; INF while he rides (R8).
+        self.finish_moment: float = INF
         # n_points+1 slots: segments start->CP1, CP1->CP2, ..., last_CP->finish
         self.control_points: list[IntermediateCrosses] = [
             IntermediateCrosses(n_points + 1) for _ in range(start.n_laps + 1)
