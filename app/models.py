@@ -134,11 +134,17 @@ class IntermediateCrosses:
     segment_crosses: list[float] = field(default_factory=list)
     segment_finishes: list[float] = field(default_factory=list)
     segment_times: list[float] = field(default_factory=list)
+    #: Who made each control point's crossing, and whether it is a track's time
+    #: the protocols mark (specs/002-source-priorities, R6).
+    segment_sources: list[Source | None] = field(default_factory=list)
+    segment_track: list[bool] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.segment_crosses = [-1.0] * self.n
         self.segment_finishes = [-1.0] * self.n
         self.segment_times = [-1.0] * self.n
+        self.segment_sources = [None] * self.n
+        self.segment_track = [False] * self.n
 
 
 @dataclass
@@ -354,6 +360,12 @@ class FinishProtocolElement:
         # structured protocol document; lap_penalty stays the HTML the writer prints.
         self.lap_penalty_texts: list[list[str]] = [[] for _ in range(sz)]
         self.lap_finish_numbers: list[int] = [-1] * sz
+        # Who made each crossing (0 the start) and whether the protocols mark it as a
+        # track's time; set after the run by sources.mark_track_times (R6).
+        self.cross_sources: list[Source | None] = [None] * sz
+        self.cross_track: list[bool] = [False] * sz
+        # The run was timed by the online judge alone: its times are all tracks'.
+        self.judge_alone = False
         # n_points+1 slots: segments start->CP1, CP1->CP2, ..., last_CP->finish
         self.control_points: list[IntermediateCrosses] = [
             IntermediateCrosses(n_points + 1) for _ in range(start.n_laps + 1)

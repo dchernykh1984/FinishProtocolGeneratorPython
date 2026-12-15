@@ -9,8 +9,8 @@ from typing import TextIO
 from app.config import RaceConfig
 from app.models import FinishProtocolElement, GroupStartElement
 from app.paths import app_path
-from app.protocol_rows import format_time as _format_time
 from app.protocol_rows import (
+    TRACK_SIGN,
     group_places,
     is_printed,
     lap_parts,
@@ -22,8 +22,12 @@ from app.protocol_rows import (
     result_parts,
     shared_places,
     split_text,
+    split_track,
+    start_track,
     time_shift_text,
+    track_line,
 )
+from app.protocol_rows import format_time as _format_time
 
 # ---------------------------------------------------------------------------
 # time formatting
@@ -107,6 +111,27 @@ def _write_header(
         )
 
 
+def _start_text(fp: FinishProtocolElement, cfg: RaceConfig) -> str:
+    return time_shift_text(fp, cfg) + (TRACK_SIGN if start_track(fp, cfg) else "")
+
+
+def _split(fp: FinishProtocolElement, lc: int, cp_i: int, cfg: RaceConfig) -> str:
+    """A split, followed by the sign when it shows a track's time (R6)."""
+    text = split_text(fp, lc, cp_i, cfg)
+    if text not in ("", "ERR", "UNKNOWN") and split_track(fp, lc, cp_i):
+        return text + TRACK_SIGN
+    return text
+
+
+def _write_track_line(
+    f: TextIO, protocol: list[FinishProtocolElement], cfg: RaceConfig
+) -> None:
+    """Under the tables: what the sign means, or that the times are tracks'."""
+    line = track_line(protocol, cfg)
+    if line:
+        f.write(f'<p align="left">{html.escape(line)}</p>\n')
+
+
 def _write_footer(f: TextIO, cfg: RaceConfig) -> None:
     if cfg.organizer:
         f.write(
@@ -143,9 +168,12 @@ def _lap_cell(fp: FinishProtocolElement, lc: int, cfg: RaceConfig, cols: int) ->
         out += f"<NOBR>{fp.lap_penalty[lc]}</NOBR>"
     else:
         out += parts.text
+    if parts.lap_track:
+        out += TRACK_SIGN
     out += parts.finish_number
     if parts.finish_time:
-        out += f"<BR>{cfg.styles.additional_text_style}{parts.finish_time}</FONT>"
+        total = parts.finish_time + (TRACK_SIGN if parts.total_track else "")
+        out += f"<BR>{cfg.styles.additional_text_style}{total}</FONT>"
     return out + "</td>\n"
 
 
@@ -158,7 +186,7 @@ def _result_cell(
     out = f"<td ALIGN=center ROWSPAN={rows}>"
     parts = result_parts(fp, leader, cfg)
     if parts.time:
-        out += parts.time
+        out += parts.time + (TRACK_SIGN if parts.track else "")
         if parts.gap:
             out += f"<BR>{cfg.styles.additional_text_style}{parts.gap}</FONT>"
         if parts.count:
@@ -416,7 +444,7 @@ def write_group_protocol(  # noqa: C901
                 buf.write(f"<td ALIGN=center ROWSPAN={rows}>{fp.extra_info}</td>\n")
             if cfg.show_time_shift:
                 buf.write(
-                    f"<td ALIGN=center ROWSPAN={rows}>{time_shift_text(fp, cfg)}</td>\n"
+                    f"<td ALIGN=center ROWSPAN={rows}>{_start_text(fp, cfg)}</td>\n"
                 )
 
             buf.write("</tr>\n")
@@ -436,12 +464,13 @@ def write_group_protocol(  # noqa: C901
                     for cp_i in range(n_points + 1):
                         cp_idx = lc * (n_points + 1) + cp_i
                         cell_id = f'id="{group_idx}_Lap {cp_idx} splits_{place_ctr}"'
-                        text = split_text(fp, lc, cp_i, cfg)
+                        text = _split(fp, lc, cp_i, cfg)
                         buf.write(f"<td {cell_id} ALIGN=center>{text}</td>\n")
                 buf.write("</tr>\n")
 
         buf.write("</table>\n")
 
+    _write_track_line(buf, sorted_protocol, cfg)
     _write_footer(buf, cfg)
 
     with app_path(path).open("w", encoding="utf-8") as out:
@@ -660,9 +689,7 @@ def write_absolute_protocol(  # noqa: C901
         if cfg.show_additional_info:
             buf.write(f"<td ALIGN=center ROWSPAN={rows}>{fp.extra_info}</td>\n")
         if cfg.show_time_shift:
-            buf.write(
-                f"<td ALIGN=center ROWSPAN={rows}>{time_shift_text(fp, cfg)}</td>\n"
-            )
+            buf.write(f"<td ALIGN=center ROWSPAN={rows}>{_start_text(fp, cfg)}</td>\n")
         buf.write("</tr>\n")
 
         # use_all_buttons data sub-row
@@ -680,11 +707,12 @@ def write_absolute_protocol(  # noqa: C901
                 for cp_i in range(n_points + 1):
                     cp_idx = lc * (n_points + 1) + cp_i
                     cell_id = f'id="0_Lap {cp_idx} splits_{abs_place}"'
-                    text = split_text(fp, lc, cp_i, cfg)
+                    text = _split(fp, lc, cp_i, cfg)
                     buf.write(f"<td {cell_id} ALIGN=center>{text}</td>\n")
             buf.write("</tr>\n")
 
     buf.write("</table>\n")
+    _write_track_line(buf, sorted_protocol, cfg)
     _write_footer(buf, cfg)
 
     with app_path(path).open("w", encoding="utf-8") as out:

@@ -270,11 +270,13 @@ def calculate_protocol(  # noqa: C901
                     and fe.seconds < fp.cross_line_times[0]
                 ):
                     fp.cross_line_times[0] = fe.seconds
+                    fp.cross_sources[0] = fe.source
         else:
             group = next((g for g in group_list if g.group_id == fp.group_id), None)
             # 0 and below are no start, as for the finals' heats and the start board.
             if group is not None and group.seconds > 0:
                 fp.cross_line_times[0] = group.seconds + fp.start_delay
+                fp.cross_sources[0] = group.source
             else:
                 # No start line, or one without a time: there is nothing to time the
                 # group from, so none of its riders started, whatever his delay.
@@ -394,6 +396,7 @@ def calculate_protocol(  # noqa: C901
                     continue
                 next_cross = fe.seconds
                 fp.cross_line_times[lap] = fe.seconds
+                fp.cross_sources[lap] = fe.source
                 if fp.stages != 1:
                     try:
                         fp.lap_finish_numbers[lap - 1] = int(fe.competitor_id)
@@ -474,6 +477,7 @@ def calculate_protocol(  # noqa: C901
                         and fp.control_points[lc].segment_crosses[cp_i] == -1
                     ):
                         fp.control_points[lc].segment_crosses[cp_i] = t
+                        fp.control_points[lc].segment_sources[cp_i] = rem.source
                         fp.control_points[lc].segment_finishes[cp_i] = t - marked[lc]
                         prev_found = cp_i == 0 or (
                             fp.control_points[lc].segment_crosses[cp_i - 1] != -1

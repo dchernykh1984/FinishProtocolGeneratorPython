@@ -209,6 +209,8 @@ class ResultParts:
     time: str = ""
     gap: str = ""
     count: str = ""
+    #: The result is a track's time: its start or its last crossing is (R6).
+    track: bool = False
 
 
 def result_seconds(fp: FinishProtocolElement, cfg: RaceConfig) -> float:
@@ -274,6 +276,7 @@ def result_parts(
     if last_t <= 0:
         return parts
     parts.time = format_time(last_t, cfg.n_signs_after_point)
+    parts.track = not tries and (_track(fp, 0) or _track(fp, fp.n_laps_finished))
     if cfg.show_time_difference and leader is not None and not fp.missed_start_check:
         if tries:
             diff = fp.get_time_diff(leader)
@@ -308,6 +311,9 @@ class LapParts:
     penalties: list[str] = field(default_factory=list)
     finish_number: str = ""
     finish_time: str = ""
+    #: The lap's time, and the running total shown with it, are tracks' (R6).
+    lap_track: bool = False
+    total_track: bool = False
 
 
 def lap_parts(fp: FinishProtocolElement, lc: int, cfg: RaceConfig) -> LapParts:
@@ -324,6 +330,8 @@ def lap_parts(fp: FinishProtocolElement, lc: int, cfg: RaceConfig) -> LapParts:
             parts.finish_time = (
                 f"({format_time(fp.finish_lap_times[lc], cfg.n_signs_after_point)})"
             )
+            parts.total_track = _track(fp, 0) or _track(fp, lc + 1)
+        parts.lap_track = _track(fp, lc) or _track(fp, lc + 1)
         return parts
     if fp.lap_started(lc):
         crossed = lc < len(fp.control_points) and any(
@@ -429,3 +437,77 @@ def laps_to_show(
         or (n_points > 0 and cfg.show_lap_times)
     )
     return columns, multi_lap
+
+
+#: What follows a time the protocols show from a track (specs/002-source-priorities).
+TRACK_SIGN = " *"
+#: The line under the tables, by the protocol's language; English otherwise.
+TRACK_LINES: dict[str, dict[str, str]] = {
+    "sign": {
+        "en": "* the time is taken from the rider's track",
+        "ru": (
+            "* \u0432\u0440\u0435\u043c\u044f \u0432\u0437\u044f\u0442"
+            "\u043e \u0438\u0437 \u0442\u0440\u0435\u043a\u0430 \u0443"
+            "\u0447\u0430\u0441\u0442\u043d\u0438\u043a\u0430"
+        ),
+        "kk": (
+            "* \u0443\u0430\u049b\u044b\u0442 \u049b\u0430\u0442\u044b"
+            "\u0441\u0443\u0448\u044b\u043d\u044b\u04a3 \u0442\u0440"
+            "\u0435\u0433\u0456\u043d\u0435\u043d \u0430\u043b\u044b"
+            "\u043d\u0434\u044b"
+        ),
+    },
+    "alone": {
+        "en": "The times are taken from the riders' tracks",
+        "ru": (
+            "\u0412\u0440\u0435\u043c\u044f \u0432\u0437\u044f\u0442"
+            "\u043e \u0438\u0437 \u0442\u0440\u0435\u043a\u043e\u0432 "
+            "\u0443\u0447\u0430\u0441\u0442\u043d\u0438\u043a\u043e\u0432"
+        ),
+        "kk": (
+            "\u0423\u0430\u049b\u044b\u0442 \u049b\u0430\u0442\u044b"
+            "\u0441\u0443\u0448\u044b\u043b\u0430\u0440\u0434\u044b\u04a3"
+            " \u0442\u0440\u0435\u043a\u0442\u0435\u0440\u0456\u043d"
+            "\u0435\u043d \u0430\u043b\u044b\u043d\u0434\u044b"
+        ),
+    },
+}
+
+
+def _track(fp: FinishProtocolElement, index: int) -> bool:
+    return 0 <= index < len(fp.cross_track) and fp.cross_track[index]
+
+
+def split_track(fp: FinishProtocolElement, lc: int, cp_i: int) -> bool:
+    """Whether a split's time is a track's: either of its two crossings is (R6)."""
+    if lc >= len(fp.control_points):
+        return False
+    crosses = fp.control_points[lc]
+    last = len(crosses.segment_crosses) - 1
+    if cp_i == last:
+        return _track(fp, lc + 1) or (last > 0 and crosses.segment_track[last - 1])
+    if crosses.segment_track[cp_i]:
+        return True
+    if cp_i > 0 and crosses.segment_crosses[cp_i - 1] != -1:
+        return crosses.segment_track[cp_i - 1]
+    return _track(fp, lc)
+
+
+def start_track(fp: FinishProtocolElement, cfg: RaceConfig) -> bool:
+    """Whether Custom Start's start, the start column's time, is a track's."""
+    return cfg.skip_first_lap_effective() and _track(fp, 0)
+
+
+def track_line(protocol: list[FinishProtocolElement], cfg: RaceConfig) -> str:
+    """The line under the tables about times from tracks, or "" when none shows one."""
+    if any(fp.judge_alone for fp in protocol):
+        kind = "alone"
+    elif any(
+        any(fp.cross_track) or any(any(c.segment_track) for c in fp.control_points)
+        for fp in protocol
+    ):
+        kind = "sign"
+    else:
+        return ""
+    language = cfg.protocol_language.strip().lower()[:2]
+    return TRACK_LINES[kind].get(language, TRACK_LINES[kind]["en"])
