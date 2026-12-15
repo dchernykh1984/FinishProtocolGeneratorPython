@@ -34,6 +34,31 @@ own lines are compared with no device. Number of Tries and Eliminator Finals rea
 which devices' added lines they leave out, and say once that the priorities are not applied where
 the sources differ.
 
+## The delay and the latest gate
+
+Two settings hold back what a run publishes during a race, the protocols and the live statistics
+alike; the final results are made with neither.
+
+- **"Publish only marks older than (minutes)"**, none by default: a run keeps only the finish
+  line's and the control points' marks, `DSQ` marks too, whose moment is earlier than now less the
+  delay. A mark's time is read as this computer's standard time -- its zone's offset without the
+  summer hour -- and brought to UTC, as the clock is, so the delay is the same before and after
+  summer time ends; a mark written in summer wall time is held back up to an hour longer, never
+  released early. A mark with no day cannot be placed in time: it is held back and named
+  (WARNING); the others held back are counted a point (INFO). Group starts are not held back, but
+  for Eliminator Finals' heats: a heat's start is held back with its marks, so a heat ridden within
+  the delay reads as not ridden yet, not as a heat of DNFs. The heat list for the chronometer is
+  the ladders' names and does not change.
+- **"Do not show a rider's latest gate"**, off by default, after the delay: a first calculation on
+  what the delay left, with "Disable DNF" off, says who has finished. A rider still riding loses
+  his latest gate -- at the finish line every mark within "Minimal lap time" of his latest (with it
+  empty, that mark alone), at a control point every mark of his there since his last finish line
+  crossing -- and his DSQ reasons lose their point; a finished rider keeps his marks to his finish
+  and loses those after it. `DSQ` marks always stay. The marks the priorities set aside are cut the
+  same way, so no track sign tells of a mark held back. The run says how many riders' latest gate
+  is not shown (INFO). Number of Tries and Eliminator Finals do not hide it -- their crossings are
+  attempts and heats, not gates on a course -- and say so once (WARNING).
+
 ## Laps
 
 Mass/Splitted, its Spiridonov variant and Custom Start:
