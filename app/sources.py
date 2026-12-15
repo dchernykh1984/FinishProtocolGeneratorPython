@@ -655,7 +655,9 @@ class Crossings:
     where: str
     marks: list[FinishCompetitorElement]
     applied: bool = True
-    #: The marks a device added after the file's lines (R4 rule 2), by index.
+    #: The marks a device added after the file's lines (R4 rule 2), by index. Only a
+    #: stream as read has them: the delay's and the latest gate's copies leave marks
+    #: out, so their indices would not hold, and they come after ``disagreements``.
     added: set[int] = field(default_factory=set)
 
 
