@@ -11,9 +11,12 @@ from __future__ import annotations
 
 import hashlib
 import re
+import shutil
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Protocol
 
 from app.models import (
     DEFAULT_PRIORITY,
@@ -678,3 +681,72 @@ def choose_crossings(
         kept_streams.append(kept)
         block.extend(warnings)
     return kept_streams, block
+
+
+class DeviceLines(Protocol):
+    """A device's lines as a fetch has them (``http_io.SiteDevice``)."""
+
+    @property
+    def device_id(self) -> str: ...
+
+    @property
+    def priority(self) -> int: ...
+
+    @property
+    def lines(self) -> list[str]: ...
+
+
+def write_lines(path: Path, lines: list[str]) -> None:
+    """Write a file of lines in one step: a reader sees the old file or the new one."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".part")
+    temporary.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    temporary.replace(path)
+
+
+def sidecar_lines(
+    device_id: str, priority: int, stream: str, point: int | None
+) -> list[str]:
+    """A sidecar's content; ``#`` and line breaks are dropped from the id (contract)."""
+    clean = re.sub(r"[#\r\n]", "", device_id)[:_MAX_DEVICE_ID]
+    lines = [f"device_id={clean}", f"priority={priority}", f"stream={stream}"]
+    if point is not None:
+        lines.append(f"point={point}")
+    return lines
+
+
+def write_fetched(
+    path: str,
+    devices: Sequence[DeviceLines],
+    stream: str,
+    point: int | None = None,
+) -> None:
+    """A fetch's stream: each device's pair first, then the file, then the leftovers.
+
+    Each device's lines and sidecar go into ``X.sources/site-<safe id>-<hash>/``,
+    then the devices' lines joined in the site's order into ``X.txt``, then the
+    fetch's own sub-folders of devices no longer listed are removed (R5). Any other
+    sub-folder is the referee's and is left. OSError on a file that cannot be written.
+    """
+    file = app_path(path)
+    folder = sources_dir(file)
+    current: set[str] = set()
+    for device in devices:
+        if not device.device_id:
+            continue
+        name = safe_name(SITE_PREFIX, device.device_id)
+        current.add(name)
+        write_lines(folder / name / DATA_NAME, device.lines)
+        write_lines(
+            folder / name / SIDECAR_NAME,
+            sidecar_lines(device.device_id, device.priority, stream, point),
+        )
+    write_lines(file, [line for device in devices for line in device.lines])
+    if not folder.is_dir():
+        return
+    for sub in folder.iterdir():
+        if sub.is_dir() and is_fetch_name(SITE_PREFIX, sub.name):
+            if sub.name not in current:
+                shutil.rmtree(sub)
+    if not any(folder.iterdir()):
+        folder.rmdir()

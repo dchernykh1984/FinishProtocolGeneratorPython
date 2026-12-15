@@ -390,3 +390,49 @@ def test_of_a_groups_starts_the_smaller_numbers_are_kept():
     kept, warnings = choose_group_starts(starts)
     assert [(s.group_id, s.seconds) for s in kept] == [("M", 101.0), ("W", 200.0)]
     assert len(warnings) == 1 and "group M" in warnings[0]
+
+
+# --- a fetch's folder (R5) -----------------------------------------------------
+
+
+def test_a_fetch_writes_each_device_then_the_file_and_drops_its_leftovers(tmp_path):
+    from app.http_io import SiteDevice
+    from app.sources import write_fetched
+
+    file = tmp_path / "finish.txt"
+    folder = sources_dir(file)
+    stale = folder / safe_name("site-", "gone")
+    _write(stale / "lines.txt", "x")
+    _write(folder / "site-start" / "lines.txt", "kept: the referee's")
+    devices = [
+        SiteDevice("chrono#1", 10, ["1#0 10:00:00.000#nextLap#"]),
+        SiteDevice("online-judge", 90, ["2#0 10:00:01.000#nextLap#"]),
+    ]
+    write_fetched(str(file), devices, "crossings", 0)
+    assert file.read_text(encoding="utf-8").splitlines() == [
+        "1#0 10:00:00.000#nextLap#",
+        "2#0 10:00:01.000#nextLap#",
+    ]
+    assert not stale.exists()
+    assert (folder / "site-start").is_dir()
+    sub = folder / safe_name("site-", "chrono#1")
+    side = read_sidecar(sub / "lines.source.txt")
+    assert (side.device_id, side.priority, side.stream, side.point) == (
+        "chrono1",
+        10,
+        "crossings",
+        0,
+    )
+    read = read_stream(str(file), "crossings", 0, from_site=True)
+    assert [s.priority for s in read.sources] == [10, 90]
+    assert not any(message.startswith("ERROR") for message in read.log)
+
+
+def test_a_fetch_with_no_devices_leaves_no_empty_folder(tmp_path):
+    from app.sources import write_fetched
+
+    file = tmp_path / "groups.txt"
+    _write(sources_dir(file) / safe_name("site-", "old") / "lines.txt", "M#")
+    write_fetched(str(file), [], "groups")
+    assert file.read_text(encoding="utf-8") == ""
+    assert not sources_dir(file).exists()

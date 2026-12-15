@@ -8,8 +8,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from dataclasses import dataclass
 
 from app.config import FIRST_SECTION
+from app.models import DEFAULT_PRIORITY
 from app.paths import app_path
 
 
@@ -84,11 +86,43 @@ def _lines(entry: dict, what: str) -> list[str]:
 
 def _device_lines(data: dict) -> list[str]:
     """Every device's lines, merged in the order the site lists the devices."""
-    return [
-        line
-        for device in _entries(data, "devices")
-        for line in _lines(device, "a device")
-    ]
+    return joined(_devices(data, "devices"))
+
+
+@dataclass(frozen=True)
+class SiteDevice:
+    """One device of a timing stream as the site gives it (specs/002, R5)."""
+
+    device_id: str
+    priority: int
+    lines: list[str]
+
+
+def joined(devices: list[SiteDevice]) -> list[str]:
+    """The devices' lines one after another, in the site's order: the stream's file."""
+    return [line for device in devices for line in device.lines]
+
+
+def _priority(entry: dict) -> int:
+    """A device's priority: 50 when the site names none, else a whole number 1-99."""
+    if "priority" not in entry or entry["priority"] is None:
+        return DEFAULT_PRIORITY
+    value = entry["priority"]
+    if type(value) is not int or not 1 <= value <= 99:
+        raise ValueError(f"Invalid response: priority {value!r} is not 1-99")
+    return value
+
+
+def _devices(data: dict, key: str) -> list[SiteDevice]:
+    devices = []
+    for entry in _entries(data, key):
+        device_id = entry.get("device_id", "")
+        if not isinstance(device_id, str):
+            raise ValueError(f"Invalid response: device id {device_id!r}")
+        devices.append(
+            SiteDevice(device_id, _priority(entry), _lines(entry, "a device"))
+        )
+    return devices
 
 
 def fetch_start_list(site_url: str, token: str) -> list[str]:
@@ -112,41 +146,50 @@ def fetch_start_list(site_url: str, token: str) -> list[str]:
     return _device_lines(_get_json(site_url, "start-list", token))
 
 
-def _fetch_stream(site_url: str, token: str, endpoint: str) -> list[str]:
-    """Fetch a per-device timing stream (group/finish), merged in device-id order."""
-    return _device_lines(_get_json(site_url, endpoint, token))
+def _fetch_stream(site_url: str, token: str, endpoint: str) -> list[SiteDevice]:
+    """A per-device timing stream (group/finish): each device with its priority."""
+    return _devices(_get_json(site_url, endpoint, token), "devices")
 
 
-def fetch_group_times(site_url: str, token: str) -> list[str]:
-    """Fetch every device's group-start times for a competition, merged."""
+def fetch_group_times(site_url: str, token: str) -> list[SiteDevice]:
+    """Every device's group-start times for a competition, in the site's order."""
     return _fetch_stream(site_url, token, "group-times")
 
 
-def fetch_finish_times(site_url: str, token: str) -> list[str]:
-    """Fetch every device's finish (point 0) times for a competition, merged."""
+def fetch_finish_times(site_url: str, token: str) -> list[SiteDevice]:
+    """Every device's finish (point 0) times for a competition, in the site's order."""
     return _fetch_stream(site_url, token, "finish-times")
 
 
-def fetch_remote_points(site_url: str, token: str) -> dict[int, list[str]]:
-    """Fetch remote control points as ``{point_number: merged_lines}``.
+def _point_number(raw: object) -> int:
+    # A whole number only: int() would make 1.5 or true point 1 and overwrite it,
+    # and refuse a digit like a superscript that isdigit() still lets through.
+    text = str(raw) if type(raw) is int else raw
+    if not (isinstance(text, str) and text.isascii() and text.isdecimal()):
+        raise ValueError(
+            f"Invalid response: point number {raw!r} is not a whole number from 0"
+        )
+    return int(text)
 
-    Lines for the same point from different devices are already merged server-side.
+
+def fetch_remote_points(site_url: str, token: str) -> dict[int, list[SiteDevice]]:
+    """Remote control points as ``{point_number: devices}``.
+
+    A point's devices come in the site's order, which is the order of its joined
+    ``items``; a site that names a point's lines but not its devices gives them as
+    one device with no id, which a fetch writes into the stream's file alone.
     """
-    points: dict[int, list[str]] = {}
+    points: dict[int, list[SiteDevice]] = {}
     for point in _entries(_get_json(site_url, "remote-points", token), "points"):
-        raw = point.get("point_number")
-        # A whole number only: int() would make 1.5 or true point 1 and overwrite it,
-        # and refuse a digit like a superscript that isdigit() still lets through.
-        text = str(raw) if type(raw) is int else raw
-        if not (isinstance(text, str) and text.isascii() and text.isdecimal()):
-            raise ValueError(
-                f"Invalid response: point number {raw!r} is not a whole number from 0"
-            )
-        number = int(text)
+        number = _point_number(point.get("point_number"))
         if number in points:
             # The site merges a point's devices; a second entry would overwrite it.
             raise ValueError(f"Invalid response: point {number} is listed twice")
-        points[number] = _lines(point, f"point {number}")
+        if "devices" in point:
+            points[number] = _devices(point, "devices")
+        else:
+            lines = _lines(point, f"point {number}")
+            points[number] = [SiteDevice("", DEFAULT_PRIORITY, lines)]
     return points
 
 

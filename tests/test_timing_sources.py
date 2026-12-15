@@ -15,6 +15,7 @@ from unittest.mock import patch
 from PySide6.QtWidgets import QApplication
 
 from app.config import START_LIST_SOURCE_LOCAL, START_LIST_SOURCE_SITE, RaceConfig
+from app.http_io import SiteDevice
 from app.main_window import _effective_ftp_actions, _FTPWorker
 
 _app = QApplication.instance() or QApplication(sys.argv)
@@ -30,6 +31,11 @@ def _run(cfg: RaceConfig) -> tuple[list[str], list[str], list[str]]:
     worker.log_message.connect(log.append)
     worker.run()
     return ok, err, log
+
+
+def _devices(*lines: str) -> list[SiteDevice]:
+    """One site device holding the lines, as a fetch gives a stream."""
+    return [SiteDevice("chrono-1", 50, list(lines))]
 
 
 def _cfg(tmp: str) -> RaceConfig:
@@ -51,7 +57,8 @@ class TestGroupTimesSiteSource:
             cfg = _cfg(td)
             cfg.group_times_source = START_LIST_SOURCE_SITE
             with patch(
-                "app.main_window.fetch_group_times", return_value=["G1#0 0:0:1#"]
+                "app.main_window.fetch_group_times",
+                return_value=_devices("G1#0 0:0:1#"),
             ):
                 ok, err, _ = _run(cfg)
             content = Path(cfg.group_time_file).read_text(encoding="utf-8")
@@ -78,7 +85,9 @@ class TestGroupTimesSiteSource:
             cfg.group_times_source = START_LIST_SOURCE_SITE
             cfg.group_times_action = "Download"
             with (
-                patch("app.main_window.fetch_group_times", return_value=["site#"]),
+                patch(
+                    "app.main_window.fetch_group_times", return_value=_devices("site#")
+                ),
                 patch(
                     "app.main_window.download_file",
                     side_effect=AssertionError("must not use FTP"),
@@ -106,7 +115,8 @@ class TestFinishTimesSiteSource:
             cfg = _cfg(td)
             cfg.finish_times_source = START_LIST_SOURCE_SITE
             with patch(
-                "app.main_window.fetch_finish_times", return_value=["1#0 0:9:9#finish#"]
+                "app.main_window.fetch_finish_times",
+                return_value=_devices("1#0 0:9:9#finish#"),
             ):
                 ok, err, _ = _run(cfg)
             content = Path(cfg.finish_time_file).read_text(encoding="utf-8")
@@ -133,7 +143,10 @@ class TestRemotePointsSiteSource:
         with tempfile.TemporaryDirectory() as td:
             cfg = _cfg(td)
             cfg.remote_points_source = START_LIST_SOURCE_SITE
-            points = {1: ["1#0 0:1:0#", "2#0 0:1:5#"], 2: ["1#0 0:2:0#"]}
+            points = {
+                1: _devices("1#0 0:1:0#", "2#0 0:1:5#"),
+                2: _devices("1#0 0:2:0#"),
+            }
             with patch("app.main_window.fetch_remote_points", return_value=points):
                 ok, err, _ = _run(cfg)
             p1 = Path(cfg.remote_points_path) / "results_1.txt"
@@ -150,7 +163,8 @@ class TestRemotePointsSiteSource:
             cfg = _cfg(td)
             cfg.remote_points_source = START_LIST_SOURCE_SITE
             with patch(
-                "app.main_window.fetch_remote_points", return_value={1: ["1#0 0:1:0#"]}
+                "app.main_window.fetch_remote_points",
+                return_value={1: _devices("1#0 0:1:0#")},
             ):
                 ok, err, _ = _run(cfg)
             p2 = Path(cfg.remote_points_path) / "results_2.txt"
@@ -163,7 +177,7 @@ class TestRemotePointsSiteSource:
         with tempfile.TemporaryDirectory() as td:
             cfg = _cfg(td)
             cfg.remote_points_source = START_LIST_SOURCE_SITE
-            points = {1: ["1#0 0:1:0#"], 2: [], 3: ["1#0 0:3:0#"]}
+            points = {1: _devices("1#0 0:1:0#"), 2: [], 3: _devices("1#0 0:3:0#")}
             with patch("app.main_window.fetch_remote_points", return_value=points):
                 ok, err, log = _run(cfg)
         assert ok and not err
@@ -193,21 +207,21 @@ class TestRemotePointsSiteSource:
         # If writing point 2 fails, point 1 is still written and the run reports errors.
         from app import main_window as mw
 
-        real_write = mw._FTPWorker._write_lines
+        real_write = mw._FTPWorker._write_fetched
 
-        def flaky_write(self, path, lines, label):
+        def flaky_write(self, path, devices, stream, point, label):
             if path.endswith("results_2.txt"):
                 self.log_message.emit(f"  ERROR: cannot write {label}")
                 return False
-            return real_write(self, path, lines, label)
+            return real_write(self, path, devices, stream, point, label)
 
         with tempfile.TemporaryDirectory() as td:
             cfg = _cfg(td)
             cfg.remote_points_source = START_LIST_SOURCE_SITE
-            points = {1: ["1#0 0:1:0#"], 2: ["1#0 0:2:0#"]}
+            points = {1: _devices("1#0 0:1:0#"), 2: _devices("1#0 0:2:0#")}
             with (
                 patch("app.main_window.fetch_remote_points", return_value=points),
-                patch.object(mw._FTPWorker, "_write_lines", flaky_write),
+                patch.object(mw._FTPWorker, "_write_fetched", flaky_write),
             ):
                 ok, err, log = _run(cfg)
             c1 = (Path(cfg.remote_points_path) / "results_1.txt").read_text(

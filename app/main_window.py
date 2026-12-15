@@ -84,14 +84,16 @@ from app.file_io import (
 from app.ftp_io import DOWNLOAD_ACTIONS, download_file, upload_file
 from app.html_writer import write_absolute_protocol, write_group_protocol
 from app.http_io import REFUSED_DATA as HTTP_REFUSED_DATA
-from app.http_io import delete_protocol as http_delete_protocol
 from app.http_io import (
+    SiteDevice,
     fetch_finish_times,
     fetch_group_times,
     fetch_remote_points,
     fetch_start_list,
+    joined,
     upload_live_stats,
 )
+from app.http_io import delete_protocol as http_delete_protocol
 from app.http_io import upload_protocol as http_upload_protocol
 from app.live_stats import build_live_stats
 from app.models import FinishProtocolElement, GroupStartElement
@@ -108,6 +110,7 @@ from app.sources import (
     group_starts,
     read_stream,
     several_priorities,
+    write_fetched,
 )
 from app.time_trial import StartEntry, build_start_entries
 from app.time_trial_window import TimeTrialWindow
@@ -321,12 +324,17 @@ class _FTPWorker(QThread):
         self.log_message.emit(f"  Start list: {len(lines)} competitor(s) from site")
         return True
 
-    def _write_lines(self, path: str, lines: list[str], label: str) -> bool:
-        """Overwrite *path* with *lines*; on error leave it and return False."""
+    def _write_fetched(
+        self,
+        path: str,
+        devices: list[SiteDevice],
+        stream: str,
+        point: int | None,
+        label: str,
+    ) -> bool:
+        """Write a fetched stream and its devices' folder; on error say so (R5)."""
         try:
-            p = app_path(path)
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+            write_fetched(path, devices, stream, point)
         except OSError as exc:
             self.log_message.emit(f"  ERROR: cannot write {label}: {exc}")
             return False
@@ -338,13 +346,16 @@ class _FTPWorker(QThread):
             self.log_message.emit("  ERROR: site URL and upload token must be set")
             return False
         try:
-            lines = fetch_group_times(cfg.http_site_url, cfg.http_upload_token)
+            devices = fetch_group_times(cfg.http_site_url, cfg.http_upload_token)
         except ValueError as exc:
             self.log_message.emit(f"  ERROR: {exc}")
             return False
-        if not self._write_lines(cfg.group_time_file, lines, "group times"):
+        if not self._write_fetched(
+            cfg.group_time_file, devices, STREAM_GROUPS, None, "group times"
+        ):
             return False
-        self.log_message.emit(f"  Group times: {len(lines)} line(s) from site")
+        count = len(joined(devices))
+        self.log_message.emit(f"  Group times: {count} line(s) from site")
         return True
 
     def _fetch_finish_times_from_site(self, cfg: RaceConfig) -> bool:
@@ -353,13 +364,16 @@ class _FTPWorker(QThread):
             self.log_message.emit("  ERROR: site URL and upload token must be set")
             return False
         try:
-            lines = fetch_finish_times(cfg.http_site_url, cfg.http_upload_token)
+            devices = fetch_finish_times(cfg.http_site_url, cfg.http_upload_token)
         except ValueError as exc:
             self.log_message.emit(f"  ERROR: {exc}")
             return False
-        if not self._write_lines(cfg.finish_time_file, lines, "finish times"):
+        if not self._write_fetched(
+            cfg.finish_time_file, devices, STREAM_CROSSINGS, 0, "finish times"
+        ):
             return False
-        self.log_message.emit(f"  Finish times: {len(lines)} line(s) from site")
+        count = len(joined(devices))
+        self.log_message.emit(f"  Finish times: {count} line(s) from site")
         return True
 
     def _fetch_remote_points_from_site(self, cfg: RaceConfig) -> bool:
@@ -386,11 +400,13 @@ class _FTPWorker(QThread):
             )
         ok = True
         for i in range(1, cfg.n_remote_points + 1):
-            lines = points.get(i, [])
+            devices = points.get(i, [])
             local = str(Path(cfg.remote_points_path) / f"results_{i}.txt")
-            if self._write_lines(local, lines, f"remote point {i}"):
+            if self._write_fetched(
+                local, devices, STREAM_CROSSINGS, i, f"remote point {i}"
+            ):
                 self.log_message.emit(
-                    f"  Remote point {i}: {len(lines)} line(s) from site"
+                    f"  Remote point {i}: {len(joined(devices))} line(s) from site"
                 )
             else:
                 ok = False

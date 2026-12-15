@@ -18,6 +18,7 @@ from app.http_io import (
     fetch_group_times,
     fetch_remote_points,
     fetch_start_list,
+    joined,
     upload_live_stats,
     upload_protocol,
 )
@@ -35,7 +36,7 @@ class TestFetchTimingStreams:
     def test_group_times_merges_devices(self) -> None:
         payload = {"devices": [{"items": ["G1#0 0:0:1#"]}, {"items": ["G2#0 0:0:2#"]}]}
         with patch("urllib.request.urlopen", return_value=_mock_json_response(payload)):
-            assert fetch_group_times("https://x", "tok") == [
+            assert joined(fetch_group_times("https://x", "tok")) == [
                 "G1#0 0:0:1#",
                 "G2#0 0:0:2#",
             ]
@@ -48,7 +49,7 @@ class TestFetchTimingStreams:
             return _mock_json_response({"devices": [{"items": ["1#0 0:0:9#"]}]})
 
         with patch("urllib.request.urlopen", side_effect=fake):
-            assert fetch_finish_times("https://x", "tok") == ["1#0 0:0:9#"]
+            assert joined(fetch_finish_times("https://x", "tok")) == ["1#0 0:0:9#"]
         assert "/api/v1/finish-times/" in captured["url"]
 
     def test_remote_points_returns_point_to_lines_map(self) -> None:
@@ -60,7 +61,10 @@ class TestFetchTimingStreams:
         }
         with patch("urllib.request.urlopen", return_value=_mock_json_response(payload)):
             got = fetch_remote_points("https://x", "tok")
-        assert got == {1: ["1#0 0:1:0#", "2#0 0:1:5#"], 2: ["1#0 0:2:0#"]}
+        assert {n: joined(d) for n, d in got.items()} == {
+            1: ["1#0 0:1:0#", "2#0 0:1:5#"],
+            2: ["1#0 0:2:0#"],
+        }
 
     def test_remote_points_empty(self) -> None:
         with patch(
@@ -566,3 +570,48 @@ class TestUploadLiveStats:
     def test_returns_minus1_on_connection_error(self) -> None:
         with patch("urllib.request.urlopen", side_effect=OSError("refused")):
             assert upload_live_stats("https://s", "tok", {}) == -1
+
+
+class TestDevicesAndPriorities:
+    """Each device's id, lines and priority (specs/002-source-priorities, R5)."""
+
+    def test_a_devices_priority_is_kept_and_50_when_the_site_names_none(self) -> None:
+        payload = {
+            "devices": [
+                {"device_id": "chrono", "priority": 10, "items": ["1#0 0:0:1#"]},
+                {"device_id": "online-judge", "items": ["1#0 0:0:2#"]},
+            ]
+        }
+        with patch("urllib.request.urlopen", return_value=_mock_json_response(payload)):
+            devices = fetch_finish_times("https://x", "tok")
+        assert [(d.device_id, d.priority) for d in devices] == [
+            ("chrono", 10),
+            ("online-judge", 50),
+        ]
+
+    @pytest.mark.parametrize("priority", [0, 100, "10", 1.5, True])
+    def test_a_priority_outside_1_to_99_refuses_the_answer(self, priority) -> None:
+        payload = {"devices": [{"device_id": "a", "priority": priority, "items": []}]}
+        with patch("urllib.request.urlopen", return_value=_mock_json_response(payload)):
+            with pytest.raises(ValueError, match="priority"):
+                fetch_group_times("https://x", "tok")
+
+    def test_a_points_devices_are_read(self) -> None:
+        payload = {
+            "points": [
+                {
+                    "point_number": 1,
+                    "devices": [
+                        {"device_id": "chip", "priority": 30, "items": ["1#0 0:1:0#"]},
+                        {"device_id": "judge", "priority": 10, "items": ["1#0 0:1:1#"]},
+                    ],
+                    "items": ["1#0 0:1:0#", "1#0 0:1:1#"],
+                }
+            ]
+        }
+        with patch("urllib.request.urlopen", return_value=_mock_json_response(payload)):
+            points = fetch_remote_points("https://x", "tok")
+        assert [(d.device_id, d.priority) for d in points[1]] == [
+            ("chip", 30),
+            ("judge", 10),
+        ]
