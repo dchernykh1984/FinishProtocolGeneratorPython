@@ -31,6 +31,14 @@ description: How to branch, commit, open a pull request, and drive CI to green i
 - PR body is real content only: NO "Generated with Claude Code" line and no
   attribution/co-author footer. If a template appends one, remove it.
 - Once CI is green, the README asks contributors to request review from @dchernykh1984.
+- A pull request holds at most 99 commits: GitHub's "Rebase and merge" refuses
+  more than 100, saying the branch "cannot be rebased due to conflicts"
+  (`rebaseable` is `false`). Count `git log --oneline <base>..HEAD` before each
+  push; the 100th commit starts the next branch from the current tip
+  (`<branch>-2`, then `-3`) with a pull request whose base is the previous pull
+  request's branch - a chain; later commits go on the newest branch. Each body
+  says its part ("Part 2 of 3") and the order: the first into `main` by rebase,
+  then the next one's base becomes `main` and it is rebased on it.
 
 ## Watch CI to green
 
