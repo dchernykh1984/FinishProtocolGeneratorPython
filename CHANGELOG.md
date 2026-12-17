@@ -1,5 +1,54 @@
 # Changelog
 
+## [0.20.0](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/compare/v0.19.0...v0.20.0) (2026-12-17)
+
+
+### Features
+
+* **eliminator:** the publish delay holds back a heat's start with its marks, so a heat ridden within it reads as not ridden yet; its latest gate is not hidden, said once ([90e82ed](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/90e82eda9eee5c2bd9e79864f926e82390c753f9))
+* **ftp:** a stream downloaded from FTP brings the server's sidecar and its devices' folder, kept as ftp- sub-folders ([2a3af98](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/2a3af98411454fdfd90a9904eef5d39f3b00bb34))
+* **protocols:** a time taken from a rider's track where another source timed the point is followed by a sign, and the line under the tables says what it means ([f41e2d0](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/f41e2d02f40754dacc8a70ba68a967f2b8b4f840))
+* **run:** the run reads the finish line, the control points and the groups with their devices and counts the more trusted source's marks ([84011aa](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/84011aa633be46b50293c611340384a5c52d1699))
+* **settings:** a publish delay in minutes and "do not show a rider's latest gate", appended to the race info file and reset before a race loads ([4108859](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/410885927c86827eeecf0bf051aec89505c9e954))
+* **site:** each device's priority read from the site's streams, the points' devices too, and a fetch keeps each device's lines with its sidecar beside the stream's file ([7570d79](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/7570d79ce22ce741ac0da511910ffc0f58233913))
+* **sources:** every disagreement of the sources timing a point is listed in the run's log as one block ([a920242](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/a9202425bdcbc231137b5fa8faa88c8adf9ac918))
+* **sources:** the publish delay holds back the marks of its last minutes, and a rider still riding loses his latest gate, a finished one his marks after his finish ([35fd9a2](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/35fd9a2d06a2a7c3b2cf9237fec95dd628d1bfa8))
+* **sources:** who made each line of a stream, read from the folder of devices beside it, and the more trusted source's mark kept of one crossing ([c086732](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/c0867326ac67672cebd5fdedff390a093b9d0815))
+
+
+### Bug Fixes
+
+* **sources:** a hidden latest gate takes the marks the priorities set aside after it, a sidecar's device id loses every line break its reader knows, and the guard's run test fails without the guard -- code review, cycle 2 ([26d43fc](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/26d43fc8486f1e60a908388da7594da8136c02d5))
+* **sources:** a line a device adds is checked against every line of the file, its own sidecar's or another device's too, not only the lines no device holds -- code review, cycle 1 ([0856dec](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/0856dec12a8f5458ea72fb2c1b911438cc9043b8))
+* **sources:** the publish delay comes before the choice by priority, so a finish set aside within it is not published early, and an FTP device's sidecar goes when the server's sub-folder has none -- code review, cycle 3 ([ba6a572](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/ba6a5729f7f3628df2da4fcd0808228976a4d5a3))
+
+
+### Documentation
+
+* **agents:** a pull request holds at most 99 commits -- the 100th starts the next branch and a pull request on the previous one's, as GitHub's rebase merge takes no more ([a0d4272](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/a0d4272b518024d55a97b84c08b5acf11adc5590))
+* **app:** the devices' folder beside a stream, the site's and FTP's devices, and the choice of the more trusted source's marks ([b5be338](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/b5be3381111c09a1e31c749ff68118109397c964))
+* **app:** the publish delay and "do not show a rider's latest gate" in the settings, the scoring, the race info file and the README; every task ticked ([ca248fb](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/ca248fbb2ea0dcd0ffbc689475ddb1d39c6aadae))
+* **app:** the sign of a track's time and the list of where the sources disagree ([f14a5bd](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/f14a5bd18b51057dddc6d3a41d89430314b482d8))
+* **sources:** only a stream as read knows which marks a device added; a held-back or cut copy has none -- code review, cycle 1 ([443c20d](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/443c20de76e879696ec36b61fa1d92675c4d21e5))
+* **specs:** a finished rider's gates are all shown, and marks keep local time with no zone, by the third round of answers ([98424bd](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/98424bd06d754436af443fa1500c19a57c4af526))
+* **specs:** a finished rider's marks after his finish left out under the guard, a DSQ times no point, Merge+Remove's folders kept from a Download, the new settings reset on loading a race -- review of the plan, cycle 9 ([ac78d70](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/ac78d706ee04c94a9346f4d86ae0de3eac7456c2))
+* **specs:** a hand line the referee's own, a device the file knows nothing of adds its marks, FTP's sub-folders kept apart, every set-aside mark and disagreement written, a decision kept with its crossing -- review of the plan, cycle 3 ([bae4ddf](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/bae4ddff06d1072128175f5f9a7b5ba63477fa17))
+* **specs:** a hidden gate's DSQ reason printed without its point, the sign as the sub's first line, every mark of a hidden crossing taken away, the brackets built twice under a delay -- review of the plan, cycle 7 ([88843d6](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/88843d657cd3181c03708aecc64a476d0799a384))
+* **specs:** Eliminator heats held back with their starts under a delay, a lap's two times flagged apart, DSQ reasons without points while a gate is hidden, an unreadable priority turning priorities off -- review of the plan, cycle 8 ([89a4655](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/89a465510df1194546b18485975d0a6463080f5a))
+* **specs:** every run's log holds all its warnings, a failed sub-folder keeps the stream read, FTP brings the file's sidecar and copies only a pair under safe names, stale ftp devices not read -- review of the plan, cycle 5 ([0f59449](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/0f5944967ca2bd72aa3b83d8d9b3be6e381133a3))
+* **specs:** the contract's names paragraph wrapped ([ae7b67c](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/ae7b67ca8a1b5452c152e7f52f880afd672b4299))
+* **specs:** the delay first and then the latest gate, standard time and the decision passed on, as the maintainer answered ([d1cdd58](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/d1cdd58d97ccc57146da3022e6f92ca4f8175ce1))
+* **specs:** the document keeps a plain time with the sign in its sub, the sign judged on what the guards leave, each marked crossing and each added line in the log, ftp devices kept on a run from the disk -- review of the plan, cycle 6 ([e88408c](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/e88408c8a6ec0f52a5e1a299f21ff6320fed7bad))
+* **specs:** the file's own lines at the default priority, a sub-folder that fails turns the stream's priorities off, a device adds its lines only when the file holds none, FTP names made safe -- review of the plan, cycle 4 ([50c5324](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/50c5324f43b38d55f699b5e17fa2df2b9d219b6b))
+* **specs:** the implementation plan of the sources' priorities -- a step before the calculation, a folder of device files with a sidecar, the delay in UTC ([dbae23d](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/dbae23d2dd15a2eafd8c9497fbb4c35816639564))
+* **specs:** the sign's paragraph wrapped ([c89cecc](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/c89cecc4c61a8c073fb8043f2ccde3c995e123cf))
+* **specs:** the sources' plan put right -- groups anchored at their first mark with equal priorities kept, no input file written by a run, the latest gate before the delay, safe folder names, the chronometer's sidecar names, Number of Tries kept as today -- review of the plan, cycle 1 ([4abfc21](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/4abfc21bc3e0e112243694028eca884dbe5f309d))
+* **specs:** the sources' priorities by the maintainer's answers -- each source says its own, the checks stay, groups' starts by priority, a delay before results are published ([7e304d4](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/7e304d456fc5d3f1db28e9f215dcbb52f98c596f))
+* **specs:** the sources' priorities by the second round of answers -- the window stays Minimal lap time, priorities with local files too, the delay in UTC, a rider's latest gate not shown ([c79957d](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/c79957d714d1499cc36e7d9d65325ca82cecb535))
+* **specs:** the stream's file stays its list and the folder names who made each line, every mark but DSQ grouped in the order read, the delay on standard time, the latest gate by the calculation's own rule, two questions for the maintainer -- review of the plan, cycle 2 ([c4c28ef](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/c4c28ef098f769b2a84ee67ab7a9d0291f55d2e2))
+* **specs:** the tasks of the three slices of source priorities ([12e801b](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/12e801b27064cda2c95bda06ddc54aafb1841ce1))
+* **specs:** timing sources with priorities, and marks that came from a track ([eee9bb1](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/eee9bb16a407802eb6e946ea0e8671f7e3b7fbe6))
+
 ## [0.19.0](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/compare/v0.18.4...v0.19.0) (2026-12-03)
 
 
