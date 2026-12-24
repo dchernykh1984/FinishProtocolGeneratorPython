@@ -12,6 +12,7 @@ import pytest
 from protocol_scenarios import SCENARIOS, Race
 
 from app.html_writer import write_absolute_protocol, write_group_protocol
+from app.models import StartProtocolElement
 from app.protocol_document import build_absolute_document, build_group_document
 
 SCHEMA = json.loads(
@@ -447,11 +448,15 @@ def test_more_second_lines_than_the_site_takes_are_joined_keeping_switched_ones(
 
 def test_a_relays_members_are_named_as_text():
     # The site joins a relay's members by <BR> and escapes them for the HTML protocol.
+    # The # of an apostrophe's &#x27; is a space in the start list: # parts its fields.
     race = SCENARIOS["mass_basic"]()
     rider = race.protocol[0]
-    rider.name = "O&#x27;Neill Sam<BR>Kim &lt;Kay&gt;<BR>Fit&center"  # no "&cent" sign
-    rider.year_of_birth = "<BR>1991<BR>1992"
-    rider.city = "Val d&#x27;Or<BR><BR>Rome"
+    line = StartProtocolElement.from_line(
+        "7#O& x27;Neill Sam<BR>Kim &lt;Kay&gt;<BR>Fit&center"  # no "&cent" sign
+        "#A#1#1#<BR>1991<BR>1992#Team#Val d& x27;Or<BR><BR>Rome##0 00:00:00.000#"
+    )
+    rider.name, rider.year_of_birth = line.name, line.year_of_birth
+    rider.city = line.city
     race.cfg.show_name = race.cfg.show_age = race.cfg.show_city = True
     rows = _documents(race)["absolute"]["sections"][0]["rows"]
     cells = next(r["cells"] for r in rows if r["cells"]["bib"] == rider.competitor_id)
