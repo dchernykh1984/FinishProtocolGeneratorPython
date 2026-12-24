@@ -11,6 +11,7 @@ from app.config import RaceConfig
 from app.file_io import load_template, read_finish_times
 from app.ftp_io import merge_files
 from app.html_writer import write_absolute_protocol, write_group_protocol
+from app.http_io import SiteDevice
 
 
 @pytest.fixture
@@ -81,7 +82,14 @@ def test_site_snapshot_is_written_next_to_app(race_dir, monkeypatch):
     # the list that was there is not lost, and the log names where it is
     (kept,) = (race_dir / "temp").iterdir()
     assert kept.read_text(encoding="utf-8") == "7#Typed#here#\n"
-    assert any(f"temp/{kept.name}" in line for line in said)
+    # -- as a warning: the log may show those alone -- and a timing stream's too
+    (race_dir / "data/groups.txt").write_text("M#0 10:00:00.000#\n", encoding="utf-8")
+    devices = [SiteDevice("chrono", 10, [])]
+    path = str(race_dir / "data/groups.txt")
+    assert worker._write_fetched(path, devices, "groups", None, "group times")
+    warned = [line for line in said if "WARNING" in line]
+    assert len(warned) == len([*(race_dir / "temp").iterdir()]) == 2
+    assert f"temp/{kept.name}" in warned[0] and "temp/groups" in warned[1]
 
 
 def test_relative_race_config_round_trip_uses_app_folder(race_dir, monkeypatch):
