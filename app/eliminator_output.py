@@ -22,7 +22,7 @@ from app.eliminator import (
     heat_names,
     ladder_lines,
 )
-from app.html_writer import _write_footer, _write_header
+from app.html_writer import _words, _write_footer, _write_header
 from app.models import GroupStartElement, StartProtocolElement
 from app.paths import app_path
 from app.protocol_document import (
@@ -31,6 +31,7 @@ from app.protocol_document import (
     _column,
     _document,
     _group_id,
+    _members,
     _person_columns,
     _plain,
 )
@@ -209,7 +210,7 @@ def _write_heat(
         if cfg.show_place:
             f.write(f"<td ALIGN=center>{html.escape(place_text)}</td>\n")
         for value in values:
-            f.write(f"<td ALIGN=center>{html.escape(value)}</td>\n")
+            f.write(f"<td ALIGN=center>{_words(value)}</td>\n")
         if cfg.show_finish_time:
             text = " ".join(part for part in result if part)
             cell = html.escape(text) if text else _reasons_html(reasons)
@@ -318,6 +319,8 @@ def _heat_row(
     place_text, values, result, reasons = _seat_values(bracket, heat, seat, riders, cfg)
     keys = [key for key, _label, _attr in _person_fields(cfg)]
     cells: dict[str, Any] = dict(zip(keys, values, strict=True))
+    for key in {"name", "year", "city"} & cells.keys():
+        cells[key] = _members(cells[key])
     if cfg.show_place:
         cells["place"] = place_text
     if cfg.show_finish_time:

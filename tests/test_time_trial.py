@@ -251,6 +251,11 @@ class TestBoardItems:
         assert items["Rider 4"].y > items["4"].y
         assert items["Rider 2"].y > items["2"].y
 
+    def test_a_relay_team_is_named_in_one_text(self) -> None:
+        start = _start("5", "G", 0.0, "Kim &lt;Kay&gt;<BR>O& x27;Neill Sam")
+        entries = build_start_entries([start], [GroupStartElement("G", BASE)])
+        assert [entry.name for entry in entries] == ["Kim <Kay>, O'Neill Sam"]
+
     def test_names_are_smaller_than_their_bibs(self) -> None:
         items = {i.text: i for i in board_items(self._full_view())}
         assert items["Rider 3"].font_size < items["3"].font_size
