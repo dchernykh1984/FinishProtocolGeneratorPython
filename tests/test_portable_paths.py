@@ -106,6 +106,7 @@ def test_http_upload_reads_protocol_next_to_app(race_dir, monkeypatch):
     (Path.cwd() / "gr.html").write_text("wrong-protocol", encoding="utf-8")
     response = MagicMock()
     response.status = 200
+    response.url = "https://site.test/api/v1/protocols/upload/"
     response.__enter__.return_value = response
     send = MagicMock(return_value=response)
     monkeypatch.setattr(http_io.urllib.request, "urlopen", send)

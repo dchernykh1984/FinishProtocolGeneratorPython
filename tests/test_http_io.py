@@ -10,7 +10,7 @@ import tempfile
 import threading
 import urllib.error
 from collections.abc import Callable
-from unittest.mock import MagicMock, patch
+from unittest.mock import ANY, MagicMock, patch
 
 import pytest
 
@@ -31,6 +31,7 @@ def _mock_json_response(data: object) -> MagicMock:
     resp.__enter__ = MagicMock(return_value=resp)
     resp.__exit__ = MagicMock(return_value=False)
     resp.read.return_value = json.dumps(data).encode("utf-8")
+    resp.url = ANY  # the address asked, whichever
     return resp
 
 
@@ -251,6 +252,7 @@ def _mock_ok_response() -> MagicMock:
     resp.__enter__ = MagicMock(return_value=resp)
     resp.__exit__ = MagicMock(return_value=False)
     resp.status = 200
+    resp.url = ANY  # the address asked, whichever
     return resp
 
 
@@ -598,24 +600,33 @@ class _Moved(http.server.BaseHTTPRequestHandler):
     """A site at http://localhost that sends everybody there from http://127.0.0.1, as
     one behind https does from http://."""
 
+    #: Its answer to what is sent, and to the GET a redirect makes of it.
+    sends, page = 301, 405
+
     def do_POST(self) -> None:
         # A body left unread resets the connection, and the answer may be lost with it.
         self.rfile.read(int(self.headers["Content-Length"]))
         port = self.headers["Host"].rpartition(":")[2]
-        self.send_response(301)
+        self.send_response(self.sends)
         self.send_header("Location", f"http://localhost:{port}{self.path}")
         self.end_headers()
 
     def do_GET(self) -> None:
-        self.send_error(405)
+        if self.page == 200:
+            self.send_response(200)
+            self.end_headers()
+        else:
+            self.send_error(self.page)
 
     def log_message(self, *_args) -> None:
         pass
 
 
-def test_what_a_redirect_lost_names_the_address_to_use() -> None:
+@pytest.mark.parametrize(("sends", "page"), [(301, 405), (302, 200), (308, 405)])
+def test_what_a_redirect_lost_names_the_address_to_use(sends: int, page: int) -> None:
     errors: list[str] = []
-    with http.server.HTTPServer(("127.0.0.1", 0), _Moved) as server:
+    site_that_moved = type("_Site", (_Moved,), {"sends": sends, "page": page})
+    with http.server.HTTPServer(("127.0.0.1", 0), site_that_moved) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         port = server.server_port
         site = f"http://127.0.0.1:{port}"

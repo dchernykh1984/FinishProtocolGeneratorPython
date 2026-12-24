@@ -6,7 +6,7 @@ import json
 import sys
 import tempfile
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import ANY, MagicMock, patch
 
 import pytest
 from PySide6.QtWidgets import (
@@ -44,6 +44,7 @@ def _response(body: bytes) -> MagicMock:
     resp.__enter__ = MagicMock(return_value=resp)
     resp.__exit__ = MagicMock(return_value=False)
     resp.status = 200
+    resp.url = ANY  # the address asked, whichever
     resp.read.return_value = body
     return resp
 
