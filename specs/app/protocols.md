@@ -88,7 +88,8 @@ of the footer. Number of Tries and Eliminator Finals mark nothing.
 - When protocols are sent to the site as "HTML + Data" or "Data", each one is also built as a
   document of the site's schema 1 (`tests/fixtures/protocol-document-v1.json` is a copy of the
   site's): the same tables, columns and cells as the HTML, from the same calculations in
-  `app/protocol_rows.py`.
+  `app/protocol_rows.py`. The names, years and cities of a relay team, which the site joins by
+  `<BR>`, are one text there, joined by commas.
 - It holds the generator's name and version, the race name as its title, the protocol language
   when it is a code the site understands (two or three letters, optionally a dash and two to
   eight letters or digits), the header and footer lines, the groups, the toggles of the two

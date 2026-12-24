@@ -420,3 +420,17 @@ def test_more_second_lines_than_the_site_takes_are_joined_keeping_switched_ones(
     assert len(lines) == 10
     assert lines[-2:] == stats
     assert all(f"penalty {i}" in " ".join(map(str, lines)) for i in range(12))
+
+
+def test_a_relays_members_are_named_as_text():
+    # The site joins a relay's members by <BR> and escapes them for the HTML protocol.
+    race = SCENARIOS["mass_basic"]()
+    rider = race.protocol[0]
+    rider.name = "O&#x27;Neill Sam<BR>Kim &lt;Kay&gt;<BR>Fit&center"  # no "&cent" sign
+    rider.year_of_birth = "1990<BR>1991"
+    rider.city = "<BR>Val d&#x27;Or"
+    race.cfg.show_name = race.cfg.show_age = race.cfg.show_city = True
+    rows = _documents(race)["absolute"]["sections"][0]["rows"]
+    cells = next(r["cells"] for r in rows if r["cells"]["bib"] == rider.competitor_id)
+    assert cells["name"] == "O'Neill Sam, Kim <Kay>, Fit&center"
+    assert (cells["year"], cells["city"]) == ("1990, 1991", "Val d'Or")
