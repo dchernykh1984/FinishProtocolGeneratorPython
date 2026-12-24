@@ -2443,15 +2443,15 @@ class MainWindow(QMainWindow):
 
         # always: 5 file paths
         lines += [
-            cfg.start_protocol_file,
-            cfg.group_time_file,
-            cfg.finish_time_file,
-            cfg.group_protocol_file,
-            cfg.absolute_protocol_file,
+            portable_path(cfg.start_protocol_file),
+            portable_path(cfg.group_time_file),
+            portable_path(cfg.finish_time_file),
+            portable_path(cfg.group_protocol_file),
+            portable_path(cfg.absolute_protocol_file),
         ]
 
         # always: remote points
-        lines += [cfg.remote_points_path, str(cfg.n_remote_points)]
+        lines += [portable_path(cfg.remote_points_path), str(cfg.n_remote_points)]
 
         if cfg.disable_dnf:
             lines.append("Disable DNF")
@@ -2482,7 +2482,7 @@ class MainWindow(QMainWindow):
                 lines += ["TimeDifferenceLabel", cfg.time_difference_label]
         if cfg.show_n_finished_laps:
             lines += ["NFinishedLapsLabel", cfg.n_finished_laps_label]
-        lines += ["TemplateFile", cfg.template_file]
+        lines += ["TemplateFile", portable_path(cfg.template_file)]
         if cfg.use_buttons:
             lines += ["ButtonsLabel", cfg.use_buttons_label]
         if cfg.use_all_buttons:
@@ -2511,11 +2511,11 @@ class MainWindow(QMainWindow):
             "WriteSeedingProtocol",
             "1" if cfg.write_seeding_protocol else "0",
         ]
-        lines += ["SeedingProtocolFile", cfg.seeding_protocol_file]
+        lines += ["SeedingProtocolFile", portable_path(cfg.seeding_protocol_file)]
         lines += ["HttpSection", str(cfg.http_section)]
         # Last: an older version stops reading at the first tag it does not know, and
         # the reader walks the tags in this order, so new ones go on the end.
-        lines += ["EliminatorLadderFile", cfg.eliminator_ladder_file]
+        lines += ["EliminatorLadderFile", portable_path(cfg.eliminator_ladder_file)]
         lines += ["NotRiddenLabel", cfg.not_ridden_label]
         lines += [
             "EliminatorSmallFinal",

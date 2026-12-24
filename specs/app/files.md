@@ -80,7 +80,9 @@ them is ignored.
 
 The C++ generator's positional format, extended at the end. One field per physical line; a tag
 line says that the optional block after it is present, and a block whose tag is missing reads
-as switched off, with its label empty.
+as switched off, with its label empty. A path is written from the program's folder, out of it too
+(`../lists/start.txt`), so a folder copied for the next race uses its own files; one on another
+drive or volume keeps its whole path (the maintainer, 2026-12-24).
 
 1. Thirteen fixed lines: sponsor, race name, date, place, weather, main referee, additional
    referee, organizer, track conditions, minimal lap time, time limit, digits after the decimal
