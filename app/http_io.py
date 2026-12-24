@@ -283,7 +283,7 @@ def upload_protocol(  # noqa: C901
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
-            if moved := _redirect(resp, req.full_url):
+            if moved := _redirect(resp, req):
                 raise ValueError(moved)
             if not (200 <= resp.status < 300):
                 if errors_out is not None:
@@ -305,7 +305,7 @@ def upload_protocol(  # noqa: C901
                 )
             return REFUSED_DATA
         if errors_out is not None:
-            reason = _redirect(exc, req.full_url) or f"{exc.code} {_detail(exc)}"
+            reason = _redirect(exc, req) or f"{exc.code} {_detail(exc)}"
             errors_out.append(f"HTTP upload to {upload_url} failed: {reason}")
         return -1
     except Exception as exc:
@@ -328,9 +328,10 @@ def _detail(exc: urllib.error.HTTPError) -> str:
 
 
 def _redirect(
-    answer: urllib.error.HTTPError | http.client.HTTPResponse, asked: str
+    answer: urllib.error.HTTPError | http.client.HTTPResponse,
+    req: urllib.request.Request,
 ) -> str:
-    """Where what was sent to *asked* was redirected to, or "" when it was not.
+    """Where what was sent in *req* was redirected to, or "" when it was not.
 
     urllib follows a redirect with a GET: what was sent is lost on the way, and the
     site's answer blames the request, or is the page it ended on. A 307 or a 308 it
@@ -338,9 +339,11 @@ def _redirect(
     """
     url = answer.url
     if answer.status in (307, 308):
-        url = urllib.parse.urljoin(asked, answer.headers.get("Location", ""))
-    if url == asked:
-        return ""
+        url = urllib.parse.urljoin(req.full_url, answer.headers.get("Location", ""))
+    if url == req.full_url:
+        # urllib's own mark of a redirect it followed: to the same address, by a GET.
+        followed = hasattr(req, "redirect_dict")
+        return "the site redirects to the same address" if followed else ""
     to = urllib.parse.urlsplit(url)
     return f"the Site URL redirects to {to.scheme}://{to.netloc}: put that there"
 
@@ -393,7 +396,7 @@ def delete_protocol(
     )
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
-            if moved := _redirect(resp, req.full_url):
+            if moved := _redirect(resp, req):
                 raise ValueError(moved)
             if not (200 <= resp.status < 300):
                 if errors_out is not None:
@@ -404,7 +407,7 @@ def delete_protocol(
         return 0
     except urllib.error.HTTPError as exc:
         if errors_out is not None:
-            reason = _redirect(exc, req.full_url) or f"{exc.code} {_detail(exc)}"
+            reason = _redirect(exc, req) or f"{exc.code} {_detail(exc)}"
             errors_out.append(f"HTTP delete to {delete_url} failed: {reason}")
         return -1
     except Exception as exc:
@@ -441,13 +444,13 @@ def upload_live_stats(
     )
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
-            if moved := _redirect(resp, req.full_url):
+            if moved := _redirect(resp, req):
                 raise ValueError(moved)
             data = json.loads(resp.read().decode("utf-8"))
         return int(data.get("count", len(stats)))
     except urllib.error.HTTPError as exc:
         if errors_out is not None:
-            reason = _redirect(exc, req.full_url) or f"{exc.code} {exc.reason}"
+            reason = _redirect(exc, req) or f"{exc.code} {exc.reason}"
             errors_out.append(f"HTTP live-stats upload failed: {reason}")
         return -1
     except Exception as exc:
