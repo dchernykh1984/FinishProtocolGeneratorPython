@@ -428,6 +428,48 @@ def test_a_fetch_writes_each_device_then_the_file_and_drops_its_leftovers(tmp_pa
     assert not any(message.startswith("ERROR") for message in read.log)
 
 
+def test_a_fetch_keeps_a_copy_of_a_file_it_did_not_write_itself(tmp_path, monkeypatch):
+    from app.http_io import SiteDevice
+    from app.sources import write_fetched
+
+    monkeypatch.chdir(tmp_path)  # temp/ is made beside the program
+    file = tmp_path / "groups.txt"
+    _write(file, "M#0 10:00:00.000#", "typed by hand")
+    before = file.read_bytes()
+
+    def fetch(*lines):
+        return write_fetched(str(file), [SiteDevice("chrono", 10, [*lines])], "groups")
+
+    kept = fetch()  # the site has nothing yet
+    assert file.read_text(encoding="utf-8") == ""
+    assert kept.parent == tmp_path / "temp"
+    assert kept.read_bytes() == before
+    # what a fetch wrote is on the site: replaced every 30 seconds, never copied
+    assert fetch("M#0 10:00:00.000#") is None
+    assert fetch("M#0 10:00:00.000#", "W#0 10:05:00.000#") is None
+    # corrected by hand since: another copy, beside the first
+    _write(file, "M#0 10:00:01.000#")
+    again = fetch("M#0 10:00:00.000#", "W#0 10:05:00.000#")
+    assert again.read_text(encoding="utf-8").splitlines() == ["M#0 10:00:01.000#"]
+    assert sorted((tmp_path / "temp").iterdir()) == sorted([kept, again])
+
+
+def test_a_fetch_that_cannot_keep_a_copy_leaves_the_file_as_it_was(
+    tmp_path, monkeypatch
+):
+    from app.sources import replace_from_site
+
+    monkeypatch.chdir(tmp_path)
+    file = tmp_path / "start.txt"
+    _write(file, "12#Rider#")
+    _write(tmp_path / "temp", "a file where the folder should be")
+    with pytest.raises(OSError):
+        replace_from_site(file, [])
+    assert file.read_text(encoding="utf-8").splitlines() == ["12#Rider#"]
+    # the same lines lose nothing: no copy is asked for
+    assert replace_from_site(file, ["12#Rider#"]) is None
+
+
 def test_a_fetch_with_no_devices_leaves_no_empty_folder(tmp_path):
     from app.sources import write_fetched
 

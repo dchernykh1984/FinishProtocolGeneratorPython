@@ -124,6 +124,7 @@ from app.sources import (
     mark_track_times,
     read_stream,
     reasons_without_points,
+    replace_from_site,
     several_priorities,
     write_fetched,
 )
@@ -346,14 +347,11 @@ class _FTPWorker(QThread):
             self.log_message.emit(f"  ERROR: {exc}")
             return False
         try:
-            path = app_path(cfg.start_protocol_file)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(
-                "\n".join(lines) + ("\n" if lines else ""), encoding="utf-8"
-            )
+            kept = replace_from_site(app_path(cfg.start_protocol_file), lines)
         except OSError as exc:
             self.log_message.emit(f"  ERROR: cannot write start list: {exc}")
             return False
+        self._say_kept(kept)
         self.log_message.emit(f"  Start list: {len(lines)} competitor(s) from site")
         return True
 
@@ -367,11 +365,18 @@ class _FTPWorker(QThread):
     ) -> bool:
         """Write a fetched stream and its devices' folder; on error say so (R5)."""
         try:
-            write_fetched(path, devices, stream, point)
+            kept = write_fetched(path, devices, stream, point)
         except OSError as exc:
             self.log_message.emit(f"  ERROR: cannot write {label}: {exc}")
             return False
+        self._say_kept(kept)
         return True
+
+    def _say_kept(self, kept: Path | None) -> None:
+        if kept is not None:
+            self.log_message.emit(
+                f"  The file that was there is kept as temp/{kept.name}"
+            )
 
     def _fetch_group_times_from_site(self, cfg: RaceConfig) -> bool:
         self.log_message.emit("Fetching group times from site...")
