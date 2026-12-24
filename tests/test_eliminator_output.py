@@ -276,7 +276,8 @@ class TestHtml:
 
     def test_a_pair_is_two_names_in_the_table_and_one_text_on_the_site(self) -> None:
         pair = StartProtocolElement.from_line(
-            "101#Kim &lt;Kay&gt;<BR>O& x27;Neill Sam#Men#1#1#1990<BR>#T#C##1#",
+            "101#Kim &lt;Kay&gt;<BR>O& x27;Neill Sam#Men#1#1#1990<BR>#T"
+            "#Oslo<BR>Rome##1#",
             place_field=True,
         )
         brackets = build_brackets([EliminatorGroup("Men", 4, 2)], [pair], [], [], [])
@@ -287,6 +288,7 @@ class TestHtml:
         assert "<td ALIGN=center>Kim &lt;Kay&gt;<BR>O'Neill Sam</td>" in page
         document = json.dumps(build_finals_document(brackets, [pair], _cfg()))
         assert '"name": "Kim <Kay>, O\'Neill Sam", "year": "1990, -"' in document
+        assert '"city": "Oslo, Rome"' in document
 
     def test_hidden_columns_stay_out(self) -> None:
         page = _html(_brackets(), _cfg(show_team=False, show_city=False))
