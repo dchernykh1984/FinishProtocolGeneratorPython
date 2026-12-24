@@ -223,6 +223,23 @@ class TestWriteAbsoluteProtocol:
         content = Path(path).read_text(encoding="utf-8")
         assert "a&lt;b &amp; c" in content
 
+    def test_a_riders_own_words_are_text_and_a_relay_keeps_its_lines(self) -> None:
+        protocol, groups, cfg = _make_scenario()
+        cfg.show_name = cfg.show_age = cfg.show_team = cfg.show_city = True
+        cfg.show_additional_info = True
+        protocol[0].name = "Ann &lt;A&gt;<BR>Bo O'Neill"  # escaped by the site
+        fields = ("name", "year_of_birth", "team", "city", "extra_info")
+        for field in fields:
+            setattr(protocol[1], field, f"{field} & <b>")
+        for write in (write_group_protocol, write_absolute_protocol):
+            with tempfile.NamedTemporaryFile(suffix=".html", delete=False) as f:
+                path = f.name
+            write(path, protocol, groups, cfg)
+            content = Path(path).read_text(encoding="utf-8")
+            assert ">Ann &lt;A&gt;<BR>Bo O'Neill<" in content
+            for field in fields:
+                assert f">{field} &amp; &lt;b&gt;<" in content
+
     def test_print_dns_shows_dns_competitor(self) -> None:
         start_list = [
             StartProtocolElement.from_line(

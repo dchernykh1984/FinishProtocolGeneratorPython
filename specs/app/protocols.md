@@ -25,6 +25,8 @@ protocol is in [eliminator-finals.md](eliminator-finals.md).
   - **Place**: the place, or DNF, DNS, DSQ. A rider who missed the start check reads DNS and
     keeps his laps and his result in their columns.
   - **Number**: a line of N stages lists all N numbers, one under the other.
+  - **Name**, **year of birth**, **team**, **city** and **additional info** are text, whatever
+    was typed; only the `<BR>` between a relay team's members breaks a line.
   - **Lap** "<lap label> <n>", with the lap additional info label under it when "Show lap finish
     cumulative time" is on: the lap's time; for a stage line the number that rode it, in
     brackets; with that setting the time since the start, in brackets. A lap in progress is
