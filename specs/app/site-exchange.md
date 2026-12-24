@@ -52,7 +52,9 @@ does not guess. A run always builds its protocols from the local files
   `competition_token`, `protocol_type` (`group` or `absolute`), `is_live` (`true` / `false`),
   `stage_label`, `section`, and by the format the HTML file as `html_file` and the document
   ([protocols.md](protocols.md)) as `document` (`protocol.json`). Any 2xx answer is a success; a
-  `document_error` in it is a WARNING that the site shows the HTML.
+  `document_error` in it is a WARNING that the site shows the HTML. An answer from behind a
+  redirect is none: what was sent is lost on the way, and the ERROR names the address to put
+  as the site URL (so for Delete and the live statistics).
 - "Data" that the site refuses with a 400 is a WARNING, and the HTML is uploaded instead. "Data"
   whose document could not be built sends the HTML.
 - **Delete**: `POST <site>/api/v1/protocols/delete/`, form-encoded, with `competition_token`,

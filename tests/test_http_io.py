@@ -639,6 +639,26 @@ def test_what_a_redirect_lost_names_the_address_to_use(sends: int, page: int) ->
     ] * 3
 
 
+def test_what_is_redirected_to_the_same_address_has_not_arrived() -> None:
+    # urllib asks for the page there with a GET: 200 is that page's, not the upload's.
+    class _Back(_Moved):
+        sends, page = 302, 200
+
+        def send_header(self, name: str, value: str) -> None:
+            super().send_header(name, value.replace("//localhost:", "//127.0.0.1:"))
+
+    errors: list[str] = []
+    with http.server.HTTPServer(("127.0.0.1", 0), _Back) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        site = f"http://127.0.0.1:{server.server_port}"
+        assert upload_protocol(site, "tok", "group", _local(), errors_out=errors) == -1
+        assert delete_protocol(site, "tok", "group", errors) == -1
+        assert upload_live_stats(site, "tok", {}, errors) == -1
+        server.shutdown()
+    assert len(errors) == 3
+    assert all("the site redirects to the same address" in error for error in errors)
+
+
 class TestDevicesAndPriorities:
     """Each device's id, lines and priority (specs/002-source-priorities, R5)."""
 
