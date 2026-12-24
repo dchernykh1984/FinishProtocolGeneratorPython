@@ -5,7 +5,7 @@ description: How this app reads from and writes to the cycling website - start l
 
 # Cycling-site integration
 
-The site is a REST API configured per race under Settings -> HTTP: a base site URL and
+The site is a REST API configured per race on the HTTP tab: a base site URL and
 an upload token. The token is a SECRET tied to the competition (found on the competition
 detail page when logged in) - never hardcode, log, or commit it. Networking code is in
 `app/http_io.py`; UI wiring and worker threads are in `app/main_window.py`.
