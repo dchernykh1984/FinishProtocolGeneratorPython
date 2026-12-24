@@ -105,7 +105,7 @@ from app.models import (
     FinishProtocolElement,
     GroupStartElement,
 )
-from app.paths import app_path
+from app.paths import app_path, portable_path
 from app.protocol_document import build_absolute_document, build_group_document
 from app.sources import (
     STREAM_CROSSINGS,
@@ -1293,7 +1293,7 @@ class MainWindow(QMainWindow):
         def _pick_seeding(_checked: bool) -> None:
             path, _ = QFileDialog.getSaveFileName(self, "Select seeding protocol file")
             if path:
-                self._edit_seeding.setText(path)
+                self._edit_seeding.setText(portable_path(path))
 
         self._btn_seeding = QPushButton("...")
         self._btn_seeding.setFixedWidth(60)
@@ -1370,7 +1370,7 @@ class MainWindow(QMainWindow):
         def _pick_ladders(_checked: bool) -> None:
             path, _ = QFileDialog.getSaveFileName(self, "Select Eliminator ladder file")
             if path:
-                self._edit_ladders.setText(path)
+                self._edit_ladders.setText(portable_path(path))
 
         button = QPushButton("...")
         button.setFixedWidth(60)
@@ -1445,7 +1445,7 @@ class MainWindow(QMainWindow):
                 else:
                     p, _ = QFileDialog.getOpenFileName(self, "Select file")
                 if p:
-                    e.setText(p)
+                    e.setText(portable_path(p))
 
             btn.clicked.connect(_pick)
             row.addWidget(btn)
@@ -1485,7 +1485,7 @@ class MainWindow(QMainWindow):
                 self, "Select directory for remote points"
             )
             if p:
-                e.setText(str(Path(p)))
+                e.setText(portable_path(str(Path(p))))
 
         btn_rp = QPushButton("Open")
         btn_rp.setFixedWidth(60)
@@ -1519,7 +1519,7 @@ class MainWindow(QMainWindow):
         def _pick_scl(_checked: bool, e: QLineEdit = edit_scl) -> None:
             p, _ = QFileDialog.getOpenFileName(self, "Select start check list file")
             if p:
-                e.setText(p)
+                e.setText(portable_path(p))
 
         btn_scl = QPushButton("Open")
         btn_scl.setFixedWidth(60)
