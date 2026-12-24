@@ -116,3 +116,33 @@ def test_http_upload_reads_protocol_next_to_app(race_dir, monkeypatch):
     body = send.call_args.args[0].data
     assert b"right-protocol" in body
     assert b"wrong-protocol" not in body
+
+
+def test_files_picked_inside_the_folder_go_along_with_its_copy(race_dir, monkeypatch):
+    """The dialogs answer with whole paths: kept so, the copy of the folder made for the
+    next event would read this event's files and write its protocols."""
+    from PySide6.QtWidgets import QApplication, QPushButton
+
+    from app import main_window as mw
+
+    application = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(mw.MainWindow, "_try_auto_load", lambda self: None)
+    picked = str(race_dir / "data/picked.txt")
+    for dialog in ("getOpenFileName", "getSaveFileName"):
+        monkeypatch.setattr(mw.QFileDialog, dialog, lambda *a: (picked, ""))
+    monkeypatch.setattr(
+        mw.QFileDialog, "getExistingDirectory", lambda *a: str(race_dir / "data")
+    )
+    window = mw.MainWindow()
+    try:
+        for button in window.findChildren(QPushButton):
+            if button.text() in ("Open", "..."):
+                button.setEnabled(True)
+                button.click()
+        kept = [value for value in vars(window._cfg).values() if isinstance(value, str)]
+        assert kept.count("data/picked.txt") == 9
+        assert window._cfg.remote_points_path == "data"
+        assert not [value for value in kept if str(race_dir) in value]
+    finally:
+        window.deleteLater()
+        application.processEvents()
