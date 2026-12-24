@@ -13,8 +13,9 @@ in `.agents/skills/` tell an agent how to work in this repo. Detailed skills:
 
 Runtime file I/O uses `app.paths.app_path()`: relative inputs, templates, outputs
 and upload files belong next to the portable executable (outside the `.app`
-bundle on macOS). Absolute paths stay unchanged, but one picked in a dialog inside the
-program's folder: the settings keep it from that folder (`portable_path`). Finder
+bundle on macOS). The settings keep a path from the program's folder, out of it too
+(`../`, `portable_path`), whenever they are saved; only one on another drive or volume
+stays absolute. Finder
 may launch the app with `/` as its working directory; test file I/O with a frozen
 executable and a different working directory.
 

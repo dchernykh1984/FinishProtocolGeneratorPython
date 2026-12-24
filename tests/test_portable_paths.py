@@ -105,6 +105,41 @@ def test_relative_race_config_round_trip_uses_app_folder(race_dir, monkeypatch):
         application.processEvents()
 
 
+def test_paths_kept_whole_before_are_saved_from_the_folder(race_dir, monkeypatch):
+    """Typed by hand, or by a version that kept them so: a copied folder would read this
+    event's files and write over its protocols."""
+    from PySide6.QtWidgets import QApplication
+
+    from app import main_window as mw
+
+    application = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(mw.MainWindow, "_try_auto_load", lambda self: None)
+    window = mw.MainWindow()
+    files = [
+        "start_protocol_file",
+        "group_time_file",
+        "finish_time_file",
+        "group_protocol_file",
+        "absolute_protocol_file",
+        "remote_points_path",
+        "template_file",
+        "seeding_protocol_file",
+        "eliminator_ladder_file",
+    ]
+    try:
+        for n, attr in enumerate(files):
+            folder = race_dir if n % 2 else race_dir.parent / "lists"
+            setattr(window._cfg, attr, f"{folder}/{attr}")
+        window._save_race_info_to_path("fpg_info.txt")
+        window._load_race_info_from_path("fpg_info.txt")
+        assert [getattr(window._cfg, attr) for attr in files] == [
+            attr if n % 2 else f"../lists/{attr}" for n, attr in enumerate(files)
+        ]
+    finally:
+        window.deleteLater()
+        application.processEvents()
+
+
 def test_http_upload_reads_protocol_next_to_app(race_dir, monkeypatch):
     from unittest.mock import MagicMock
 
