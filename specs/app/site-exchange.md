@@ -31,6 +31,8 @@ does not guess. A run always builds its protocols from the local files
   `X.sources/site-<safe id>-<8 hex>/` (`lines.txt`, `lines.source.txt`), each file in one step,
   then the stream's file, then removes the `site-` sub-folders of devices the site no longer
   lists; any other sub-folder is the referee's and is left ([files.md](files.md)).
+- A file the last fetch did not write itself -- typed or corrected by hand -- is copied to `temp/`
+  before a fetch replaces it, the start list's too; a WARNING names the copy.
 - The lines replace the stream's local file, in UTF-8 with a line break after each. Point n goes
   to `<control point folder>/results_<n>.txt` for n = 1 .. the control point count, a point the
   site does not list as an empty file; with no count or no folder the points are skipped. A

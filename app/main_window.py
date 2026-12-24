@@ -374,8 +374,10 @@ class _FTPWorker(QThread):
 
     def _say_kept(self, kept: Path | None) -> None:
         if kept is not None:
+            # A warning: the log may be asked for those alone, and a list typed by hand
+            # was replaced.
             self.log_message.emit(
-                f"  The file that was there is kept as temp/{kept.name}"
+                f"  WARNING: the file that was there is kept as temp/{kept.name}"
             )
 
     def _fetch_group_times_from_site(self, cfg: RaceConfig) -> bool:

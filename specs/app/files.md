@@ -166,6 +166,7 @@ are empty; a template that cannot be read gives the built-in styles.
     times, a control point stream, start check list, group or absolute protocol, styles
     template, ladder file, the race info file next to the program) is refused with an ERROR, and
     the protocols are written all the same; a folder that is not there is made.
+- **The copies** in `temp/` of the files a fetch replaced ([site-exchange.md](site-exchange.md)).
 - **The log file** `temp/fpg<N>.txt`, N the first number not yet used, when "Write log to file"
   is on.
 - **`fpg_info.txt`** on exit, next to the program; "Save Race Info to file..." writes the same
