@@ -18,6 +18,7 @@ from app.protocol_rows import (
     lap_ranks,
     laps_to_show,
     leads,
+    member_texts,
     place_status,
     prepare_statuses,
     result_parts,
@@ -42,6 +43,12 @@ def _dsq_reasons_html(fp: FinishProtocolElement) -> str:
     with ``<BR>`` so they stack inside the finish-time cell.
     """
     return "<BR>".join(html.escape(entry) for entry in fp.dsq_reasons)
+
+
+def _words(text: str) -> str:
+    """A rider's own words for a cell: text, whatever he typed; only the <BR> between a
+    relay team's members breaks a line."""
+    return "<BR>".join(html.escape(part, quote=False) for part in member_texts(text))
 
 
 # ---------------------------------------------------------------------------
@@ -424,13 +431,15 @@ def write_group_protocol(  # noqa: C901
             if cfg.show_id:
                 buf.write(_id_cell(fp, rows))
             if cfg.show_name:
-                buf.write(f"<td ALIGN=center ROWSPAN={rows}>{fp.name}</td>\n")
+                buf.write(f"<td ALIGN=center ROWSPAN={rows}>{_words(fp.name)}</td>\n")
             if cfg.show_age:
-                buf.write(f"<td ALIGN=center ROWSPAN={rows}>{fp.year_of_birth}</td>\n")
+                buf.write(
+                    f"<td ALIGN=center ROWSPAN={rows}>{_words(fp.year_of_birth)}</td>\n"
+                )
             if cfg.show_team:
-                buf.write(f"<td ALIGN=center ROWSPAN={rows}>{fp.team}</td>\n")
+                buf.write(f"<td ALIGN=center ROWSPAN={rows}>{_words(fp.team)}</td>\n")
             if cfg.show_city:
-                buf.write(f"<td ALIGN=center ROWSPAN={rows}>{fp.city}</td>\n")
+                buf.write(f"<td ALIGN=center ROWSPAN={rows}>{_words(fp.city)}</td>\n")
 
             if cfg.show_lap_times and multi_lap:
                 for lc in range(n_laps_group):
@@ -442,7 +451,9 @@ def write_group_protocol(  # noqa: C901
                 buf.write(_result_cell(fp, leader, cfg, rows))
 
             if cfg.show_additional_info:
-                buf.write(f"<td ALIGN=center ROWSPAN={rows}>{fp.extra_info}</td>\n")
+                buf.write(
+                    f"<td ALIGN=center ROWSPAN={rows}>{_words(fp.extra_info)}</td>\n"
+                )
             if cfg.show_time_shift:
                 buf.write(
                     f"<td ALIGN=center ROWSPAN={rows}>{_start_text(fp, cfg)}</td>\n"
@@ -665,18 +676,22 @@ def write_absolute_protocol(  # noqa: C901
         if cfg.show_id:
             buf.write(_id_cell(fp, rows))
         if cfg.show_name:
-            buf.write(f"<td ALIGN=center ROWSPAN={rows}>{fp.name}</td>\n")
+            buf.write(f"<td ALIGN=center ROWSPAN={rows}>{_words(fp.name)}</td>\n")
         if cfg.show_age:
-            buf.write(f"<td ALIGN=center ROWSPAN={rows}>{fp.year_of_birth}</td>\n")
+            buf.write(
+                f"<td ALIGN=center ROWSPAN={rows}>{_words(fp.year_of_birth)}</td>\n"
+            )
         if cfg.show_group:
             buf.write(f"<td ALIGN=center ROWSPAN={rows}><NOBR>{fp.group_id}")
             if id(fp) in places:
                 buf.write(f"({places[id(fp)]})")
             buf.write("</NOBR></td>\n")
         if cfg.show_team:
-            buf.write(f"<td ALIGN=center ROWSPAN={rows}><NOBR>{fp.team}</NOBR></td>\n")
+            buf.write(
+                f"<td ALIGN=center ROWSPAN={rows}><NOBR>{_words(fp.team)}</NOBR></td>\n"
+            )
         if cfg.show_city:
-            buf.write(f"<td ALIGN=center ROWSPAN={rows}>{fp.city}</td>\n")
+            buf.write(f"<td ALIGN=center ROWSPAN={rows}>{_words(fp.city)}</td>\n")
 
         if cfg.show_lap_times and multi_lap:
             for lc in range(max_laps):
@@ -688,7 +703,7 @@ def write_absolute_protocol(  # noqa: C901
             buf.write(_result_cell(fp, abs_leader, cfg, rows))
 
         if cfg.show_additional_info:
-            buf.write(f"<td ALIGN=center ROWSPAN={rows}>{fp.extra_info}</td>\n")
+            buf.write(f"<td ALIGN=center ROWSPAN={rows}>{_words(fp.extra_info)}</td>\n")
         if cfg.show_time_shift:
             buf.write(f"<td ALIGN=center ROWSPAN={rows}>{_start_text(fp, cfg)}</td>\n")
         buf.write("</tr>\n")
