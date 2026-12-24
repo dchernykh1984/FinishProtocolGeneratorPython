@@ -231,10 +231,12 @@ own columns. Enable **Show lap times** to see attempts and intermediate segments
 
 The application can upload finish protocols directly to the cycling-site API.
 
-1. Open **Settings -> HTTP** in the application.
-2. Enter the site URL (e.g. `https://cycling.codered.cloud`).
-3. Enter the upload token - find it on the competition detail page when logged
-   in as an organizer or admin.
+1. Open the **HTTP** tab in the application.
+2. Enter the site's address in **Site URL** (e.g. `https://universalbicycle.team`).
+3. Enter the upload token in **Upload token** - find it on the competition detail page
+   when logged in as an organizer or admin.
+4. Choose **Upload** in **Groups protocol HTTP action after generate**, in **Absolute
+   protocol HTTP action after generate**, or in both.
 
 After generating a protocol, the **Upload** action sends it to
 `POST /api/v1/protocols/upload/` with the competition token. **Send protocols to the
@@ -263,18 +265,21 @@ needs cycling-site after its #452. The setting is written in `fpg_info.txt` afte
 setting an older version knows, so an older version of the application still reads all of
 them.
 
-**One timekeeper per line.** A source set to "Get data from site" is given every
-device's stream of that competition merged into one, with no way to pick between them.
-A backup chronometer on the same finish line uploads by itself as soon as it has the
-address and the token, so every crossing then arrives twice and nothing downstream can
-tell the copy from the crossing: in Custom Start the copy of a rider's start is read as
-his finish and he gets a lap of a tenth of a second. **Minimal time for lap** is both
+**Two timekeepers on one line.** A source set to "Get data from site" is given every
+device's stream of that competition. A backup chronometer on the same finish line
+uploads by itself as soon as it has the address and the token, so every crossing then
+arrives twice: in Custom Start the copy of a rider's start is read as his finish and he
+gets a lap of a tenth of a second. **Minimal time for lap** is both
 the setting that drops the copy -- in the finals as in every other race type -- and the
 one that says how close two marks have to be to be one crossing recorded twice: the run
 reports the bibs whose marks come in pairs closer together than it. It is nothing by
 default, and left at nothing it asks nothing: no mark is dropped and none is reported,
-so set it for a meeting where a second device may reach the finish line. Give the
-backup chronometer either no token or its own control point.
+so set it for a meeting where a second device may reach the finish line. The
+chronometers' **Priority (1-99)** says which of the two marks is kept: give the backup
+a larger number than the main one has, and its mark counts only where the main one has
+none; with equal numbers the earlier mark counts. Number of Tries and the finals do not
+choose by priority: there give the backup chronometer either no token or its own control
+point.
 
 **Holding back what is published.** On the HTTP tab, **Publish only marks older than
 (minutes)** publishes only the marks older than that many minutes, and **Do not show a
@@ -285,8 +290,8 @@ delay is the same before and after summer time ends.
 
 ## Live race statistics (for the Garmin data field)
 
-When **Send group statistics** and/or **Send absolute statistics** are enabled in
-**Settings -> HTTP**, every protocol regeneration also pushes a per-competitor live-standings
+When **Send group statistics** and/or **Send absolute statistics** are enabled on the
+**HTTP** tab, every protocol regeneration also pushes a per-competitor live-standings
 snapshot to `POST /api/v1/live-stats/`. A Garmin Connect IQ data field then reads one rider's
 stats publicly via `GET /api/v1/live-stats/{competition_id}/{bib}` and shows them mid-race.
 
