@@ -74,16 +74,17 @@ def format_time(t: float, n_signs: int, write_date: bool = False) -> str:
 
 #: A line break as the labels and the site's relay teams carry it.
 BREAK = re.compile(r"<br\s*/?>", re.IGNORECASE)
-#: What the site's escaping writes for & < > " and '. Nothing else is undone: a name
-#: typed "Fit&center" is no "&cent" that a page would read in it.
-_ESCAPED = re.compile(r"&(?:amp|lt|gt|quot|#x27|#39);")
+#: What the site's escaping writes for & < > " and '. The # of the last one parts a
+#: start line's fields, so StartProtocolMaker writes a space there. Nothing else is
+#: undone: a name typed "Fit&center" is no "&cent" that a page would read in it.
+_ESCAPED = re.compile(r"&(?:amp|lt|gt|quot|[# ](?:x27|39));")
 
 
 def member_texts(field_text: str) -> list[str]:
     """A rider's name, year or city as text, one a member of a relay team: the site
     joins the members by <BR> and escapes each one for a page."""
     return [
-        _ESCAPED.sub(lambda found: html.unescape(found[0]), part)
+        _ESCAPED.sub(lambda found: html.unescape(found[0].replace(" ", "#")), part)
         for part in BREAK.split(field_text)
     ]
 
