@@ -12,6 +12,7 @@ from app.paths import app_path
 from app.protocol_rows import (
     TRACK_SIGN,
     group_places,
+    heading_word,
     is_printed,
     lap_parts,
     lap_ranks,
@@ -399,7 +400,7 @@ def write_group_protocol(  # noqa: C901
                     buf.write(
                         f'<td ROWSPAN=1 id="{group_idx}_Lap {idx} splits_0"'
                         f" ALIGN=center>"
-                        f'<FONT SIZE="1"><B><NOBR>({cp_i + 1} split)</NOBR></B></FONT></td>\n'  # noqa: E501
+                        f'<FONT SIZE="1"><B><NOBR>({heading_word("split", cfg, cp_i + 1)})</NOBR></B></FONT></td>\n'  # noqa: E501
                     )
             buf.write("</tr>\n")
 
@@ -642,7 +643,7 @@ def write_absolute_protocol(  # noqa: C901
                 idx = cp_i + j * (n_points + 1)
                 buf.write(
                     f'<td id="0_Lap {idx} splits_0" ALIGN=center>'
-                    f'<FONT SIZE="1"><B><NOBR>({cp_i + 1} split)</NOBR></B></FONT></td>\n'  # noqa: E501
+                    f'<FONT SIZE="1"><B><NOBR>({heading_word("split", cfg, cp_i + 1)})</NOBR></B></FONT></td>\n'  # noqa: E501
                 )
         buf.write("</tr>\n")
 

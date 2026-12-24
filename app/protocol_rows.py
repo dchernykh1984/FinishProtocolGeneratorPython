@@ -491,6 +491,40 @@ TRACK_LINES: dict[str, dict[str, str]] = {
     },
 }
 
+#: The tables' own headings, which no setting names, by the protocol's language; English
+#: otherwise. A heat's name in the chronometer's group list is eliminator.heat_name's.
+HEADINGS: dict[str, dict[str, str]] = {
+    "split": {
+        "en": "{0} split",
+        "ru": "\u043e\u0442\u0441\u0435\u0447\u043a\u0430 {0}",
+        "kk": "{0}-\u0430\u0440\u0430\u043b\u044b\u049b",
+    },
+    "round": {
+        "en": "1/{0} final",
+        "ru": "1/{0} \u0444\u0438\u043d\u0430\u043b\u0430",
+        "kk": "1/{0} \u0444\u0438\u043d\u0430\u043b",
+    },
+    "final": {
+        "en": "Final",
+        "ru": "\u0424\u0438\u043d\u0430\u043b",
+        "kk": "\u0424\u0438\u043d\u0430\u043b",
+    },
+    "small": {
+        "en": "Small final",
+        "ru": "\u041c\u0430\u043b\u044b\u0439 \u0444\u0438\u043d\u0430\u043b",
+        "kk": "\u041a\u0456\u0448\u0456 \u0444\u0438\u043d\u0430\u043b",
+    },
+}
+
+
+def _worded(words: dict[str, str], cfg: RaceConfig) -> str:
+    return words.get(cfg.protocol_language.strip().lower()[:2], words["en"])
+
+
+def heading_word(kind: str, cfg: RaceConfig, number: int = 0) -> str:
+    """One of HEADINGS in the protocol's language, with its number."""
+    return _worded(HEADINGS[kind], cfg).format(number)
+
 
 def _track(fp: FinishProtocolElement, index: int) -> bool:
     return 0 <= index < len(fp.cross_track) and fp.cross_track[index]
@@ -527,5 +561,4 @@ def track_line(protocol: list[FinishProtocolElement], cfg: RaceConfig) -> str:
         kind = "sign"
     else:
         return ""
-    language = cfg.protocol_language.strip().lower()[:2]
-    return TRACK_LINES[kind].get(language, TRACK_LINES[kind]["en"])
+    return _worded(TRACK_LINES[kind], cfg)

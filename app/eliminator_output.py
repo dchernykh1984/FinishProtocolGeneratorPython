@@ -20,7 +20,6 @@ from app.eliminator import (
     EliminatorBracket,
     Heat,
     heat_names,
-    heat_title,
     ladder_lines,
 )
 from app.html_writer import _write_footer, _write_header
@@ -35,7 +34,7 @@ from app.protocol_document import (
     _person_columns,
     _plain,
 )
-from app.protocol_rows import format_time
+from app.protocol_rows import format_time, heading_word
 
 
 def _rider_index(
@@ -50,7 +49,12 @@ def _heat_heading(bracket: EliminatorBracket, heat: Heat, cfg: RaceConfig) -> st
     Without it the protocol would present places nobody rode for as a result, which
     is the one thing a finals protocol must not do.
     """
-    title = heat_title(bracket, heat)
+    if heat.is_small_final:
+        title = heading_word("small", cfg)
+    else:
+        title = _stage_title(bracket, heat.stage, cfg)
+        if heat.stage < bracket.group.rounds - 1:
+            title += f" {heat.number + 1}"
     if heat.has_results and not heat.ridden and heat.taken:
         return f"{title} ({cfg.not_ridden_label})"
     return title
@@ -376,10 +380,11 @@ def _heat_section(
     }
 
 
-def _stage_title(bracket: EliminatorBracket, stage: int) -> str:
-    """ "1/4 final" or "Final": the round, named as heat_title numbers its heats."""
+def _stage_title(bracket: EliminatorBracket, stage: int, cfg: RaceConfig) -> str:
+    """ "1/4 final" or "Final": the round, named as heat_title numbers its heats, in the
+    protocol's language."""
     remaining = 2 ** (bracket.group.rounds - stage - 1)
-    return f"1/{remaining} final" if remaining != 1 else "Final"
+    return heading_word("round" if remaining != 1 else "final", cfg, remaining)
 
 
 def _ladder_section(
@@ -391,7 +396,7 @@ def _ladder_section(
     heat it can hold -- one nobody is seated in yet too, so the site keeps the shape."""
     stages = [
         {
-            "title": _plain(_stage_title(bracket, stage)),
+            "title": _plain(_stage_title(bracket, stage, cfg)),
             "sections": [
                 _heat_section(bracket, heat, riders, cfg)
                 for heat in bracket.heats_in_stage(stage)
