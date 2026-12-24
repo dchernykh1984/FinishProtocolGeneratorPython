@@ -10,6 +10,8 @@ same answer however many of them run and in whatever order.
 from __future__ import annotations
 
 import calendar
+import html
+import re
 from dataclasses import dataclass, field
 
 from app.config import RaceConfig
@@ -68,6 +70,22 @@ def format_time(t: float, n_signs: int, write_date: bool = False) -> str:
     else:
         out += f"{seconds:02d}"
     return out
+
+
+#: A line break as the labels and the site's relay teams carry it.
+BREAK = re.compile(r"<br\s*/?>", re.IGNORECASE)
+#: What the site's escaping writes for & < > " and '. Nothing else is undone: a name
+#: typed "Fit&center" is no "&cent" that a page would read in it.
+_ESCAPED = re.compile(r"&(?:amp|lt|gt|quot|#x27|#39);")
+
+
+def member_texts(field_text: str) -> list[str]:
+    """A rider's name, year or city as text, one a member of a relay team: the site
+    joins the members by <BR> and escapes each one for a page."""
+    return [
+        _ESCAPED.sub(lambda found: html.unescape(found[0]), part)
+        for part in BREAK.split(field_text)
+    ]
 
 
 def prepare_statuses(protocol: list[FinishProtocolElement], cfg: RaceConfig) -> None:

@@ -21,6 +21,7 @@ from typing import Any
 from app.config import RaceConfig
 from app.models import FinishProtocolElement, GroupStartElement
 from app.protocol_rows import (
+    BREAK,
     TRACK_SIGN,
     LapParts,
     format_time,
@@ -30,6 +31,7 @@ from app.protocol_rows import (
     lap_ranks,
     laps_to_show,
     leads,
+    member_texts,
     place_status,
     prepare_statuses,
     result_parts,
@@ -65,13 +67,19 @@ _MAX_GROUP_ID = 100
 _HASHED_ID = re.compile(r"~[0-9a-f]{8}$")
 _LANGUAGE = re.compile(r"^[a-z]{2,3}(-[a-z0-9]{2,8})?$")
 _TAG = re.compile(r"<[^>]*>")
-_BREAK = re.compile(r"<br\s*/?>", re.IGNORECASE)
 
 
 def _plain(text: str) -> str:
     """A label as text: the HTML some labels carry (line breaks) becomes spaces."""
-    text = _BREAK.sub(" ", text or "")
+    text = BREAK.sub(" ", text or "")
     return " ".join(html.unescape(_TAG.sub("", text)).split())
+
+
+def _members(field_text: str) -> str:
+    """A relay team's members in one text, not a line each as in the HTML: the site's
+    search reads a cell's first text alone."""
+    texts = (text.strip() for text in member_texts(field_text))
+    return ", ".join(text for text in texts if text)
 
 
 def _version() -> str:
@@ -287,11 +295,11 @@ def _row(
         "bib": _cell(
             fp.competitor_id, [str(fp.number + i) for i in range(1, fp.stages)]
         ),
-        "name": fp.name,
-        "year": fp.year_of_birth,
+        "name": _members(fp.name),
+        "year": _members(fp.year_of_birth),
         "group": _cell(fp.group_id, [f"({group_place})"] if group_place else []),
         "team": fp.team,
-        "city": fp.city,
+        "city": _members(fp.city),
         "extra": fp.extra_info,
         "start": _cell(
             time_shift_text(fp, cfg), [_SIGN_LINE if start_track(fp, cfg) else ""]
