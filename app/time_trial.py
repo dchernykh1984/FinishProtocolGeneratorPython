@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from app.models import GroupStartElement, StartProtocolElement
+from app.protocol_rows import member_texts
 
 _EPOCH = date(1970, 1, 1)
 
@@ -130,7 +131,7 @@ def build_start_entries(
     entries = [
         StartEntry(
             competitor_id=s.competitor_id,
-            name=s.name,
+            name=", ".join(member_texts(s.name)),
             start_time=group_times[s.group_id] + s.start_delay,
         )
         for s in start_list
