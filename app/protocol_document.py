@@ -78,9 +78,10 @@ def _plain(text: str) -> str:
 
 def _members(field_text: str) -> str:
     """A relay team's members in one text, not a line each as in the HTML: the site's
-    search reads a cell's first text alone."""
-    texts = (text.strip() for text in member_texts(field_text))
-    return ", ".join(text for text in texts if text)
+    search reads a cell's first text alone. One with no year or city keeps his place, so
+    that the next one's is not read as his."""
+    texts = [text.strip() for text in member_texts(field_text)]
+    return ", ".join(text or "-" for text in texts) if any(texts) else ""
 
 
 def _version() -> str:

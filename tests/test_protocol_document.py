@@ -450,10 +450,11 @@ def test_a_relays_members_are_named_as_text():
     race = SCENARIOS["mass_basic"]()
     rider = race.protocol[0]
     rider.name = "O&#x27;Neill Sam<BR>Kim &lt;Kay&gt;<BR>Fit&center"  # no "&cent" sign
-    rider.year_of_birth = "1990<BR>1991"
-    rider.city = "<BR>Val d&#x27;Or"
+    rider.year_of_birth = "<BR>1991<BR>1992"
+    rider.city = "Val d&#x27;Or<BR><BR>Rome"
     race.cfg.show_name = race.cfg.show_age = race.cfg.show_city = True
     rows = _documents(race)["absolute"]["sections"][0]["rows"]
     cells = next(r["cells"] for r in rows if r["cells"]["bib"] == rider.competitor_id)
     assert cells["name"] == "O'Neill Sam, Kim <Kay>, Fit&center"
-    assert (cells["year"], cells["city"]) == ("1990, 1991", "Val d'Or")
+    # A member's empty place is kept, or the next one's year and town read as his.
+    assert (cells["year"], cells["city"]) == ("-, 1991, 1992", "Val d'Or, -, Rome")
