@@ -26,6 +26,7 @@ from app.protocol_rows import (
     LapParts,
     format_time,
     group_places,
+    heading_word,
     is_printed,
     lap_parts,
     lap_ranks,
@@ -199,7 +200,7 @@ def _lap_columns(cfg: RaceConfig, j: int, n_points: int) -> list[dict[str, Any]]
         columns.append(
             _column(
                 f"lap{j + 1}_s{cp_i + 1}",
-                f"({cp_i + 1} split)",
+                f"({heading_word('split', cfg, cp_i + 1)})",
                 group=lap,
                 toggle=toggle,
                 priority=_PRIORITY["lap"],

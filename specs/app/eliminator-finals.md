@@ -29,7 +29,8 @@ say why, this file does not guess.
   above it, and the small final, ridden in the last round, takes the riders the round before the
   final drops. A ladder of one round, or a meeting without "Small final", has none.
 - Heat titles: `1/<n> final <k>` for a round of n heats before the last, then `Final` and `Small
-  final`. A heat's name in the chronometer's group list is `<group> - <title>`.
+  final`, in the tables in Russian or Kazakh with the protocol language `ru` or `kk`. A heat's
+  name in the chronometer's group list is `<group> - <title>`, always in English.
 - Seeding: qualification places 1 .. the ladder's seats are spread over the first round so that
   every heat's places add up alike. "Split adjacent seeds (UCI)" parts riders who qualified next
   to each other (sixteen riders: 1-8-9-16, 4-5-12-13, 2-7-10-15, 3-6-11-14, as in the UCI

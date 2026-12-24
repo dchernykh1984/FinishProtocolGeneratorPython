@@ -14,10 +14,9 @@ from protocol_scenarios import SCENARIOS
 from test_protocol_document import SCHEMA, check_document_rules
 
 from app.config import RACE_TYPE_ELIMINATOR_FINALS, RaceConfig
-from app.eliminator import EliminatorGroup, build_brackets
+from app.eliminator import EliminatorGroup, build_brackets, heat_title
 from app.eliminator_output import (
     build_finals_document,
-    heat_title,
     write_finals_protocol,
     write_heat_list,
     write_ladder_file,
@@ -477,6 +476,34 @@ class TestDocument:
             for heat in stage["sections"]:
                 if heat["title"] != "Small final":
                     assert heat["title"].startswith(stage["title"]), heat["title"]
+
+    @pytest.mark.parametrize(
+        ("language", "round_title", "final", "small"),
+        [
+            (
+                "ru",
+                "1/2 \u0444\u0438\u043d\u0430\u043b\u0430",
+                "\u0424\u0438\u043d\u0430\u043b",
+                "\u041c\u0430\u043b\u044b\u0439 \u0444\u0438\u043d\u0430\u043b",
+            ),
+            (
+                "kk",
+                "1/2 \u0444\u0438\u043d\u0430\u043b",
+                "\u0424\u0438\u043d\u0430\u043b",
+                "\u041a\u0456\u0448\u0456 \u0444\u0438\u043d\u0430\u043b",
+            ),
+        ],
+    )
+    def test_the_heats_are_titled_in_the_protocols_language(
+        self, language: str, round_title: str, final: str, small: str
+    ) -> None:
+        cfg = _cfg(protocol_language=language)
+        (ladder,) = build_finals_document(_brackets(), _starts(), cfg)["sections"]
+        assert [stage["title"] for stage in ladder["sections"]] == [round_title, final]
+        titles = [heat["title"] for heat in _heats({"sections": [ladder]})]
+        assert titles == [f"{round_title} 1", f"{round_title} 2", final, small]
+        page = _html(_brackets(), cfg)
+        assert all(f"<CENTER>{title}</CENTER>" in page for title in titles)
 
     def test_a_heat_nobody_is_seated_in_keeps_its_place_empty(self) -> None:
         log: list[str] = []

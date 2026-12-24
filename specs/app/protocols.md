@@ -44,7 +44,9 @@ protocol is in [eliminator-finals.md](eliminator-finals.md).
   with "Show lap finish cumulative time" the same for the time since the start. With control
   points: one cell per segment of each lap -- start to point 1, ..., last point to the finish --
   holding its time, `ERR` when the point before it was missed, or `UNKNOWN` when its own point
-  was missed on a completed lap or a lap that has passed another point.
+  was missed on a completed lap or a lap that has passed another point. The cells are headed
+  "(1 split)", "(2 split)" and so on, in Russian or Kazakh with the protocol language `ru` or
+  `kk`.
 - Lap columns, which need "Show lap times": with "Hide empty lap columns" as many as anyone of
   the table has ridden -- in a group table a lap in progress counts once a control point of it
   is passed -- otherwise as many as the first rider of the table with at least one lap has. A

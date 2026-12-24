@@ -280,6 +280,29 @@ def test_language_is_sent_only_when_set():
     assert _documents(race)["group"]["lang"] == "ru"
 
 
+@pytest.mark.parametrize(
+    ("language", "split"),
+    [
+        ("ru", "(\u043e\u0442\u0441\u0435\u0447\u043a\u0430 2)"),
+        ("kk", "(2-\u0430\u0440\u0430\u043b\u044b\u049b)"),
+        ("en", "(2 split)"),
+    ],
+)
+def test_a_split_is_headed_in_the_protocols_language(language, split, tmp_path):
+    race = SCENARIOS["mass_points_buttons"]()
+    race.cfg.protocol_language = language
+    path = tmp_path / "page.html"
+    documents = _documents(race)
+    for name, write in (
+        ("group", write_group_protocol),
+        ("absolute", write_absolute_protocol),
+    ):
+        columns = documents[name]["sections"][0]["columns"]
+        assert split in [column["label"] for column in columns]
+        write(str(path), race.protocol, race.groups, race.cfg, race.n_points)
+        assert f"<NOBR>{split}</NOBR>" in path.read_text(encoding="utf-8")
+
+
 def test_building_the_document_leaves_the_html_unchanged(tmp_path):
     race = SCENARIOS["example_race"]()
     path = tmp_path / "abs.html"

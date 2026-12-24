@@ -242,7 +242,8 @@ site as** chooses what goes: `HTML + Data` (default) sends the HTML file and the
 protocol as structured data, which the site shows in its own look on phones and
 desktops; `HTML` sends the file only, as before; `Data` sends the data only. Local HTML
 files and their FTP upload do not change. **Protocol language** tells the site which
-language the protocol's labels are in.
+language the protocol's labels are in; `ru` or `kk` also words the headings that have no label
+of their own, a lap's splits and the finals' heats, in Russian or Kazakh.
 
 The data leaves out what the site's event page already shows -- the date, the place, the
 course and the sponsors' logos -- and keeps the weather above the tables and the officials
