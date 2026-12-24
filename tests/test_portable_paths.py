@@ -68,12 +68,20 @@ def test_site_snapshot_is_written_next_to_app(race_dir, monkeypatch):
         http_site_url="https://site.test",
         http_upload_token="test-token",
     )
+    (race_dir / "data").mkdir()
+    (race_dir / "data/start.txt").write_text("7#Typed#here#\n", encoding="utf-8")
     worker = mw._FTPWorker(cfg)
+    said = []
+    worker.log_message.connect(said.append)
     assert worker._fetch_start_list_from_site(cfg)
     assert (race_dir / "data/start.txt").read_text(encoding="utf-8") == (
         "12#Rider#GroupA#\n"
     )
     assert cfg.start_protocol_file == "data/start.txt"
+    # the list that was there is not lost, and the log names where it is
+    (kept,) = (race_dir / "temp").iterdir()
+    assert kept.read_text(encoding="utf-8") == "7#Typed#here#\n"
+    assert any(f"temp/{kept.name}" in line for line in said)
 
 
 def test_relative_race_config_round_trip_uses_app_folder(race_dir, monkeypatch):

@@ -265,6 +265,12 @@ needs cycling-site after its #452. The setting is written in `fpg_info.txt` afte
 setting an older version knows, so an older version of the application still reads all of
 them.
 
+**What the site's data replaces.** A source set to "Get data from site" is written over the
+file named beside it before every run. A file the program did not take from the site
+itself -- typed by hand, or another race's -- is first copied to `temp/`, and the log says
+under what name (`temp/start1766580000_0.txt`), so a site that is still empty or an address
+left from the last race loses nothing.
+
 **Two timekeepers on one line.** A source set to "Get data from site" is given every
 device's stream of that competition. A backup chronometer on the same finish line
 uploads by itself as soon as it has the address and the token, so every crossing then

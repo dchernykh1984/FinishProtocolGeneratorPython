@@ -27,7 +27,8 @@ Each stream (start list / group times / finish times / remote points) has a sour
 "Use local data" or "Get data from site". When set to site, the app fetches that stream
 and writes it into the local file before generating, so generation always reads from
 disk. A failed fetch leaves the local file untouched and generation continues with
-whatever is on disk.
+whatever is on disk. A file the last fetch did not write itself is copied to `temp/`
+before it is replaced, and the log names the copy (`sources.replace_from_site`).
 
 ## Publishing and editing protocols
 

@@ -716,6 +716,38 @@ def write_lines(path: Path, lines: list[str]) -> None:
     temporary.replace(path)
 
 
+#: What the last fetch left in each file since the program started.
+_fetched: dict[Path, bytes] = {}
+
+
+def replace_from_site(path: Path, lines: list[str]) -> Path | None:
+    """Write a fetched file; return the copy of what it replaced, made in ``temp/``.
+
+    None when nothing is lost: no file or an empty one there, the same lines, or what
+    the last fetch wrote. OSError, the file as it was, when either cannot be written.
+    """
+    old = path.read_bytes() if path.exists() else b""
+    kept = None
+    if (
+        old
+        and old != _fetched.get(path)
+        and old.decode("utf-8", "replace").splitlines() != lines
+    ):
+        kept = _free_name(app_path("temp"), f"{path.stem}{int(time.time())}")
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_bytes(old)
+    write_lines(path, lines)
+    _fetched[path] = path.read_bytes()
+    return kept
+
+
+def _free_name(folder: Path, stem: str) -> Path:
+    n = 0
+    while (folder / f"{stem}_{n}.txt").exists():
+        n += 1
+    return folder / f"{stem}_{n}.txt"
+
+
 #: ``#`` and every character ``str.splitlines`` breaks a sidecar's line at.
 _NOT_IN_ID = re.compile(r"[#\n\r\v\f\x1c-\x1e\x85\u2028\u2029]")
 
@@ -736,13 +768,14 @@ def write_fetched(
     devices: Sequence[DeviceLines],
     stream: str,
     point: int | None = None,
-) -> None:
+) -> Path | None:
     """A fetch's stream: each device's pair first, then the file, then the leftovers.
 
     Each device's lines and sidecar go into ``X.sources/site-<safe id>-<hash>/``,
     then the devices' lines joined in the site's order into ``X.txt``, then the
     fetch's own sub-folders of devices no longer listed are removed (R5). Any other
-    sub-folder is the referee's and is left. OSError on a file that cannot be written.
+    sub-folder is the referee's and is left. Returns the copy of the file it replaced
+    (replace_from_site). OSError on a file that cannot be written.
     """
     file = app_path(path)
     folder = sources_dir(file)
@@ -757,15 +790,16 @@ def write_fetched(
             folder / name / SIDECAR_NAME,
             sidecar_lines(device.device_id, device.priority, stream, point),
         )
-    write_lines(file, [line for device in devices for line in device.lines])
+    kept = replace_from_site(file, [line for d in devices for line in d.lines])
     if not folder.is_dir():
-        return
+        return kept
     for sub in folder.iterdir():
         if sub.is_dir() and is_fetch_name(SITE_PREFIX, sub.name):
             if sub.name not in current:
                 shutil.rmtree(sub)
     if not any(folder.iterdir()):
         folder.rmdir()
+    return kept
 
 
 def _timers(marks: list[FinishCompetitorElement]) -> set[str]:

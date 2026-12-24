@@ -117,7 +117,9 @@ and a line the referee changed in the file stays so.
   joined `items` the site gives -- and each device's lines with its sidecar into `X.sources/site-<safe id>/`
   (the contract's name): each device's files first, each in one step, then `X.txt` in one step, then the fetch's
   sub-folders of devices no longer on the site are removed -- only names of the fetch's own pattern, `site-`, the
-  safe id and the 8 hex digits; any other name, `site-start/` too, is a referee's and is left.
+  safe id and the 8 hex digits; any other name, `site-start/` too, is a referee's and is left. An `X.txt` the last
+  fetch did not write itself, the start list's too, is copied to `temp/` before it is replaced and the log names the
+  copy; if it cannot be copied, it is not replaced (the maintainer, 2026-12-24).
 - **The online judge** is the device whose id is `online-judge`, the site's own (cycling-site
   `specs/447-online-judge/contracts/timing-streams.md`).
 
