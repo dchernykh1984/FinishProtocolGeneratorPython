@@ -9,6 +9,11 @@ from pathlib import Path
 
 import pytest
 
+from app.config import RaceConfig
+from app.eliminator import EliminatorGroup, build_brackets
+from app.eliminator_output import write_finals_protocol
+from app.models import StartProtocolElement
+
 _PATH = (
     Path(__file__).resolve().parents[1]
     / ".claude"
@@ -61,6 +66,23 @@ def test_a_heat_without_a_header_row_is_refused(tmp_path: Path) -> None:
     (tmp_path / "gr.html").write_text(f"<U>Group A</U>{_HEAT}{_ROW}", encoding="utf-8")
     with pytest.raises(SystemExit, match="A, Final: no header row"):
         collect.ladders(tmp_path, {})
+
+
+@pytest.mark.parametrize("language", ["en", "ru", "kk"])
+def test_the_heats_go_by_their_english_titles_whatever_the_protocols_language(
+    tmp_path: Path, language: str
+) -> None:
+    starts = [
+        StartProtocolElement.from_line(f"{n}#R{n}#Men#1#1#####{n}#", place_field=True)
+        for n in range(1, 9)
+    ]
+    brackets = build_brackets([EliminatorGroup("Men", 4, 2)], starts, [], [], [])
+    cfg = RaceConfig(protocol_language=language)
+    write_finals_protocol(
+        str(tmp_path / cfg.group_protocol_file), brackets, starts, cfg
+    )
+    heats = collect.ladders(tmp_path, {})["Men"]
+    assert {*heats} == {"1/2 final 1", "1/2 final 2", "Final", "Small final"}
 
 
 def test_runs_that_disagree_on_the_groups_are_refused() -> None:

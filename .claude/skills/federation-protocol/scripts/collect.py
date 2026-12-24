@@ -38,13 +38,22 @@ from app.file_io import (  # noqa: E402
     read_start_protocol,
 )
 from app.models import GroupStartElement  # noqa: E402
-from app.protocol_rows import format_time, result_seconds  # noqa: E402
+from app.protocol_rows import HEADINGS, format_time, result_seconds  # noqa: E402
 
 STATUSES = ("DNS", "DNF", "DSQ")
 HEAT_TITLE = re.compile(r'<FONT SIZE="3" COLOR="#000000"><B><CENTER>([^<]*)</CENTER>')
 GROUP_TITLE = re.compile(r"<U>([^<]*)</U>")
 ROW = re.compile(r"<tr\b.*?</tr>", re.S | re.I)
 DEFAULTS = RaceConfig()
+#: The generator heads the heats in the protocol's language; standings.py and verify.py
+#: know them by their English titles.
+ENGLISH = {
+    words[language].format(2) + number: words["en"].format(2) + number
+    for kind, numbers in (("round", (" 1", " 2")), ("final", ("",)), ("small", ("",)))
+    for number in numbers
+    for words in (HEADINGS[kind],)
+    for language in words
+}
 
 
 def cells(row: str) -> list[str]:
@@ -179,7 +188,7 @@ def ladders(finish: Path, cfg: dict[str, str]) -> dict[str, dict[str, list[dict]
                 f"{path}: {owner}, {title}: no header row starting with {place!r} "
                 "-- is the place column shown, and first?"
             )
-        out[owner][title] = rows
+        out[owner][ENGLISH.get(title, title)] = rows
     return out
 
 
