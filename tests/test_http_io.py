@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import http.client
+import http.server
 import io
 import json
 import tempfile
+import threading
 import urllib.error
 from collections.abc import Callable
 from unittest.mock import MagicMock, patch
@@ -461,7 +463,11 @@ class TestUploadProtocol:
     def test_a_refusal_says_what_the_site_answered(self) -> None:
         body = io.BytesIO(b'{"detail": "The event has no protocol section 7"}')
         exc = urllib.error.HTTPError(
-            "u", 400, "Bad Request", http.client.HTTPMessage(), body
+            "https://s/api/v1/protocols/upload/",
+            400,
+            "Bad Request",
+            http.client.HTTPMessage(),
+            body,
         )
         errors: list[str] = []
         with patch("urllib.request.urlopen", side_effect=exc):
@@ -475,7 +481,11 @@ class TestUploadProtocol:
         body = MagicMock()
         body.read.side_effect = http.client.IncompleteRead(b'{"detail": "The ev')
         exc = urllib.error.HTTPError(
-            "u", 400, "Bad Request", http.client.HTTPMessage(), body
+            "https://s/api/v1/protocols/upload/",
+            400,
+            "Bad Request",
+            http.client.HTTPMessage(),
+            body,
         )
         errors: list[str] = []
         with patch("urllib.request.urlopen", side_effect=exc):
@@ -519,7 +529,13 @@ class TestDeleteProtocol:
         assert "section=6" in captured["body"]
 
     def test_returns_minus1_on_http_error(self) -> None:
-        exc = urllib.error.HTTPError("u", 500, "err", http.client.HTTPMessage(), None)
+        exc = urllib.error.HTTPError(
+            "https://s/api/v1/protocols/delete/",
+            500,
+            "err",
+            http.client.HTTPMessage(),
+            None,
+        )
         errors: list[str] = []
         with patch("urllib.request.urlopen", side_effect=exc):
             assert delete_protocol("https://s", "tok", "group", errors) == -1
@@ -532,7 +548,11 @@ class TestDeleteProtocol:
     def test_a_refusal_says_what_the_site_answered(self) -> None:
         body = io.BytesIO(b'{"detail": "The event has no protocol section 7"}')
         exc = urllib.error.HTTPError(
-            "u", 400, "Bad Request", http.client.HTTPMessage(), body
+            "https://s/api/v1/protocols/delete/",
+            400,
+            "Bad Request",
+            http.client.HTTPMessage(),
+            body,
         )
         errors: list[str] = []
         with patch("urllib.request.urlopen", side_effect=exc):
@@ -561,7 +581,9 @@ class TestUploadLiveStats:
         assert captured["body"] == {"competition_token": "tok", "stats": stats}
 
     def test_returns_minus1_on_http_error(self) -> None:
-        exc = urllib.error.HTTPError("u", 401, "err", http.client.HTTPMessage(), None)
+        exc = urllib.error.HTTPError(
+            "https://s/api/v1/live-stats/", 401, "err", http.client.HTTPMessage(), None
+        )
         errors: list[str] = []
         with patch("urllib.request.urlopen", side_effect=exc):
             assert upload_live_stats("https://s", "tok", {}, errors) == -1
@@ -570,6 +592,40 @@ class TestUploadLiveStats:
     def test_returns_minus1_on_connection_error(self) -> None:
         with patch("urllib.request.urlopen", side_effect=OSError("refused")):
             assert upload_live_stats("https://s", "tok", {}) == -1
+
+
+class _Moved(http.server.BaseHTTPRequestHandler):
+    """A site at http://localhost that sends everybody there from http://127.0.0.1, as
+    one behind https does from http://."""
+
+    def do_POST(self) -> None:
+        # A body left unread resets the connection, and the answer may be lost with it.
+        self.rfile.read(int(self.headers["Content-Length"]))
+        port = self.headers["Host"].rpartition(":")[2]
+        self.send_response(301)
+        self.send_header("Location", f"http://localhost:{port}{self.path}")
+        self.end_headers()
+
+    def do_GET(self) -> None:
+        self.send_error(405)
+
+    def log_message(self, *_args) -> None:
+        pass
+
+
+def test_what_a_redirect_lost_names_the_address_to_use() -> None:
+    errors: list[str] = []
+    with http.server.HTTPServer(("127.0.0.1", 0), _Moved) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        port = server.server_port
+        site = f"http://127.0.0.1:{port}"
+        assert upload_protocol(site, "tok", "group", _local(), errors_out=errors) == -1
+        assert delete_protocol(site, "tok", "group", errors) == -1
+        assert upload_live_stats(site, "tok", {}, errors) == -1
+        server.shutdown()
+    assert [error.partition(" failed: ")[2] for error in errors] == [
+        f"the Site URL redirects to http://localhost:{port}: put that there"
+    ] * 3
 
 
 class TestDevicesAndPriorities:

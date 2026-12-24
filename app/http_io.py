@@ -303,9 +303,8 @@ def upload_protocol(  # noqa: C901
                 )
             return REFUSED_DATA
         if errors_out is not None:
-            errors_out.append(
-                f"HTTP upload to {upload_url} failed: {exc.code} {_detail(exc)}"
-            )
+            reason = _redirect(exc, req.full_url) or f"{exc.code} {_detail(exc)}"
+            errors_out.append(f"HTTP upload to {upload_url} failed: {reason}")
         return -1
     except Exception as exc:
         if errors_out is not None:
@@ -324,6 +323,18 @@ def _detail(exc: urllib.error.HTTPError) -> str:
     # An answer cut off or unreadable leaves the status's own reason.
     except ValueError, AttributeError, TypeError, OSError, http.client.HTTPException:
         return str(exc.reason)
+
+
+def _redirect(exc: urllib.error.HTTPError, asked: str) -> str:
+    """Where what was sent to *asked* was redirected to, or "" when it was not.
+
+    urllib follows a redirect with a GET: what was sent is lost on the way, and the
+    site's answer blames the request.
+    """
+    if exc.url == asked:
+        return ""
+    to = urllib.parse.urlsplit(exc.url)
+    return f"the Site URL redirects to {to.scheme}://{to.netloc}: put that there"
 
 
 def _note_document_error(answer: bytes, warnings_out: list[str] | None) -> None:
@@ -383,9 +394,8 @@ def delete_protocol(
         return 0
     except urllib.error.HTTPError as exc:
         if errors_out is not None:
-            errors_out.append(
-                f"HTTP delete to {delete_url} failed: {exc.code} {_detail(exc)}"
-            )
+            reason = _redirect(exc, req.full_url) or f"{exc.code} {_detail(exc)}"
+            errors_out.append(f"HTTP delete to {delete_url} failed: {reason}")
         return -1
     except Exception as exc:
         if errors_out is not None:
@@ -425,7 +435,8 @@ def upload_live_stats(
         return int(data.get("count", len(stats)))
     except urllib.error.HTTPError as exc:
         if errors_out is not None:
-            errors_out.append(f"HTTP live-stats upload failed: {exc.code} {exc.reason}")
+            reason = _redirect(exc, req.full_url) or f"{exc.code} {exc.reason}"
+            errors_out.append(f"HTTP live-stats upload failed: {reason}")
         return -1
     except Exception as exc:
         if errors_out is not None:
