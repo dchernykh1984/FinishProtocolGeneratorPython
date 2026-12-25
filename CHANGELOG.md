@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.21.0](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/compare/v0.20.0...v0.21.0) (2026-12-25)
+
+
+### Features
+
+* **paths:** every path of the race info is saved from the program's folder, out of it too, so a copied folder uses its own files ([8bbe8c9](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/8bbe8c97bcf5b575f314a44e50ac70d9f49b5430))
+
+
+### Bug Fixes
+
+* **federation-protocol:** a finals protocol in Russian or Kazakh gives the federation's places again, its heats no longer taken for ones before the semi-finals ([685023d](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/685023d760be7bf8d70168f759a305e63b17a7ea))
+* **files:** a file or folder picked inside the program's folder goes along with a copy of it, so the next event no longer reads this one's files and writes over its protocols ([c08dcc3](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/c08dcc39789d6db265cfd324ab3e3b45bf9354f4))
+* **paths:** a file picked through a link to a folder the program lies in is kept from the program, a copy of that folder no longer writes over it ([4b55e8f](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/4b55e8f84ef54fa9cda6870f343069ccc0a169c1))
+* **paths:** a file picked through a link to the program's own folder is the folder's own, a copy of the folder no longer writes over it ([7d5bc03](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/7d5bc03c19ef4d391512f71f12a1915c128cd282))
+* **paths:** a link in a path stays as it is spelt, a file on another volume stays whole, and a share that is gone stops no save ([76caf92](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/76caf921e9589a5fdd311c029280dcf119581f72))
+* **protocols:** a lap's splits and the finals' heats are headed in Russian or Kazakh when the protocol language is ru or kk, no longer in English ([931d3cd](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/931d3cdaa702ce6bac016c4eb68301e6118378eb))
+* **protocols:** a name, team, city or additional info typed with & or &lt; is shown as text on the HTML protocol, it no longer breaks the table or runs as a script ([4ec8289](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/4ec82896eb62694ce22f6814de334057038fc9f3))
+* **protocols:** a pair's names are text in the finals' tables and on the start board too, no longer with &lt;BR&gt; and &lt; in them ([974e7e4](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/974e7e4687401bd672af17d8478dcca5838f9cf7))
+* **protocols:** a relay member with no year or city given keeps his place on the site's page, the next one's no longer read as his ([7659492](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/76594926b7885736d823e3ab5c88ff59ee97aaa1))
+* **protocols:** a relay team's members are named on the site's protocol page as text with commas, not with &lt;BR&gt; and &lt; between and in their names ([373dfe6](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/373dfe6c45f2c4f7320ad5d063eb152df3215617))
+* **protocols:** an apostrophe in a relay member's name is shown as one, a start list carrying the site's &#x27; with a space for its # ([9eca737](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/9eca737b0078ed60611939a122b39be69ba01dc0))
+* **site:** a protocol or live statistics sent to an address that redirects say which address to put there, not HTTP 405 ([f32c59e](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/f32c59e10a6324fa42a50bfbb024d8010e234c82))
+* **site:** what a redirect lost is not said to be sent when it ends on a page, and one by 307 or 308 names the address to put too ([e0f8225](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/e0f82250ce333c96d31d677f43ad5fe4a8766dff))
+* **sources:** a file "Get data from site" replaces is first kept in temp/, and the log names the copy ([5c27efc](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/5c27efc2239c718d36f46cc11b07c9d477458d34))
+* **sources:** the copy of a file a fetch replaced is named by a warning, the log may show those alone; the specs tell of the copies ([8a9974d](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/8a9974d006afbf1fc05ee04dc3a23c325472c582))
+* **upload:** what a redirect to the same address lost is no longer told as sent ([6fe7357](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/6fe73579156b234d4a5470227495ac83d25724f8))
+
+
+### Documentation
+
+* **agents:** a path picked inside the program's folder is kept from that folder ([1dd3f87](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/1dd3f87687d156e1cadfedf71f336f99a9c80bcb))
+* **readme:** sending to the site is told by the window's own HTTP tab, with the site's address of today, and two chronometers on one line by their priorities ([89e6e4d](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/commit/89e6e4d4d642d568b3dcbd8c8fba4a86c67e21db))
+
 ## [0.20.0](https://github.com/dchernykh1984/FinishProtocolGeneratorPython/compare/v0.19.0...v0.20.0) (2026-12-17)
 
 
