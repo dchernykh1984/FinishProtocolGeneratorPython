@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from protocol_scenarios import GOLDEN, SCENARIOS
 
+from app import calculator
 from app.html_writer import write_absolute_protocol, write_group_protocol
 
 
@@ -36,7 +38,10 @@ def _write(name: str, tmp: Path) -> dict[str, str]:
 
 
 @pytest.mark.parametrize("name", sorted(SCENARIOS))
-def test_protocol_html_matches_golden(name, tmp_path):
+def test_protocol_html_matches_golden(name, tmp_path, monkeypatch):
+    # A Spiridonov coefficient counts the age to this year: here, the golden files' one.
+    this_year = SimpleNamespace(localtime=lambda: SimpleNamespace(tm_year=2026))
+    monkeypatch.setattr(calculator, "time", this_year)
     produced = _write(name, tmp_path)
     if os.environ.get("REGENERATE_GOLDEN"):
         GOLDEN.mkdir(parents=True, exist_ok=True)
