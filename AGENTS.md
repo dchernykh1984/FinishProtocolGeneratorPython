@@ -29,6 +29,8 @@ executable and a different working directory.
   Common types: feat, fix, chore, docs, test, refactor, style, ci, build, perf.
 - release-please turns merged commits into CHANGELOG entries and version bumps, so the
   subject line is user-facing. Keep it accurate.
+- Only the ten newest releases and builds stay: each release deletes the older ones, their
+  tags stay (`keep-ten-builds` in `release-please.yml`).
 - **Outward-facing actions require explicit user authorization.** A request to push
   and open a pull request authorizes those actions for the current task. If no such
   authorization was given, show the exact command and wait for consent. Merging,

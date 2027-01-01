@@ -21,6 +21,8 @@ in `.claude/skills/` tell an agent how to work in this repo. Detailed skills:
   Common types: feat, fix, chore, docs, test, refactor, style, ci, build, perf.
 - release-please turns merged commits into CHANGELOG entries and version bumps, so the
   subject line is user-facing. Keep it accurate.
+- Only the ten newest releases and builds stay: each release deletes the older ones, their
+  tags stay (`keep-ten-builds` in `release-please.yml`).
 - **Anything outward-facing waits for an explicit yes**: pushing, merging, tagging,
   deleting or force-pushing a branch, cutting a release, opening issues (the
   `speckit-taskstoissues` skill does). Show the exact command and wait
